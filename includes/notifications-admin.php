@@ -10,7 +10,7 @@ function rl_mail_admin(): void {
     if (!current_user_can('manage_options')) return;
     global $wpdb;
     $base = admin_url('edit.php?post_type=rl_concert&page=rl-notifications');
-    echo '<div class="wrap"><h1>Konzertbenachrichtigungen</h1><p>Newsletter gehen an bestätigte Anmeldungen; Buchungsinformationen gezielt an Besteller eines Konzerts. Der Versand nutzt den vorhandenen WordPress-Mailweg. Bestehende Kunden werden nicht automatisch angemeldet.</p>';
+    echo '<div class="wrap"><h1>Konzertbenachrichtigungen</h1><p>Konzertnachrichten gehen an den freigeschalteten Gästekreis; Buchungsinformationen gezielt an Besteller eines Konzerts. Der Versand nutzt den vorhandenen WordPress-Mailweg. Bestehende Kunden werden nicht automatisch angemeldet.</p>';
     if (isset($_GET['queued'])) echo '<div class="notice notice-success"><p>Der Versandauftrag wurde angelegt. Die Verarbeitung erfolgt über WordPress-Cron.</p></div>';
     if ($error = get_transient('rl_mail_admin_' . get_current_user_id())) {
         echo '<div class="notice '.((str_starts_with($error,'Testmail an den Versandweg') || str_starts_with($error,'Erinnerung an den Mailserver')) ? 'notice-success' : 'notice-error').'"><p>' . esc_html($error) . '</p></div>';
@@ -20,7 +20,8 @@ function rl_mail_admin(): void {
     rl_mail_registration_form();
     if (function_exists('rl_ops_options') && rl_ops_options()['mail_paused']) echo '<div class="notice notice-warning"><p>Der Versand wartender Newsletter- und Bestelleraufträge ist pausiert. Anmeldebestätigungen, Anmeldeerinnerungen und Zahlungserinnerungen bleiben aktiv. Fortsetzen unter Konzertbetrieb.</p></div>';
     $confirmed = (int)$wpdb->get_var('SELECT COUNT(*) FROM ' . rl_mail_table('subscribers') . " WHERE status='confirmed'");
-    echo '<h2>Nachricht zu einem Konzert</h2><p>' . esc_html($confirmed) . ' Newsletter-Abonnenten. Wähle einen kommenden oder vergangenen Abend und passe Betreff und Nachricht an, z. B. für eine Ankündigung, Fundsachen oder Fotolinks. Jede neue Freigabe erzeugt einen eigenen Auftrag.</p><form method="get"><input type="hidden" name="post_type" value="rl_concert"><input type="hidden" name="page" value="rl-notifications"><label for="rl-mail-concert">Konzert</label> <select name="concert" id="rl-mail-concert">';
+    if (rl_access_enabled()) $confirmed=count(array_filter($wpdb->get_col('SELECT email FROM '.rl_mail_table('subscribers')." WHERE status='confirmed'"),'rl_access_email_allowed'));
+    echo '<h2>Nachricht zu einem Konzert</h2><p>' . esc_html($confirmed) . ' bestätigte Kontakte. Wähle einen kommenden oder vergangenen Abend und passe Betreff und Nachricht an, z. B. für eine Ankündigung, Fundsachen oder Fotolinks. Jede neue Freigabe erzeugt einen eigenen Auftrag.</p><form method="get"><input type="hidden" name="post_type" value="rl_concert"><input type="hidden" name="page" value="rl-notifications"><label for="rl-mail-concert">Konzert</label> <select name="concert" id="rl-mail-concert">';
     $selected = absint(rl_mail_input($_GET, 'concert'));
     $groups = ['Kommende Konzerte' => [], 'Vergangene Konzerte' => []];
     foreach (rl_events() as $event) {
@@ -43,6 +44,7 @@ function rl_mail_admin(): void {
         echo '<tr><td>' . esc_html($campaign->subject) . '<br>Konzert: ' . esc_html(get_the_title((int)$campaign->concert_id)) . '<br>' . esc_html(wp_date('d.m.Y H:i', (int)$campaign->created_at)) . '</td><td>' . esc_html(implode(' · ', $labels)) . '</td></tr>';
     }
     if (!$campaigns) echo '<tr><td colspan="2">Noch keine Versandaufträge.</td></tr>';
+    if (rl_access_enabled()) { echo '</tbody></table><h2>Ein gemeinsamer Gästekreis</h2><p>Anmeldungen, Freigaben, E-Mail-Nachrichten und Sperrungen werden gemeinsam im Gästekreis verwaltet. Es gibt keine separate Newsletterliste.</p><p><a class="button" href="'.esc_url(admin_url('edit.php?post_type=rl_concert&page=rl-access')).'">Gästekreis verwalten</a></p></div>';return; }
     $pending=(int)$wpdb->get_var('SELECT COUNT(*) FROM '.rl_mail_table('subscribers')." WHERE status='pending'");
     echo '</tbody></table><h2>Empfänger</h2><p><strong>'.esc_html($pending).' Bestätigungen offen.</strong> Diese Adressen erhalten noch keine Newsletter. Eine Stunde nach der Anmeldung wird automatisch einmalig ein neuer Bestätigungslink verschickt, sofern die Anmeldung noch offen ist. Der Versand läuft über WordPress-Cron und kann bei wenig Website-Traffic später erfolgen. Bereits erinnerte, bestätigte, abgemeldete oder mehr als fünf Tage alte Anmeldungen werden nicht erneut angeschrieben.</p><p>Einwilligung und Versanddaten lassen sich auch über die WordPress-Werkzeuge für personenbezogene Daten exportieren und löschen.</p><table class="widefat striped"><thead><tr><th>E-Mail</th><th>Status</th><th>Einwilligung</th><th>Aktion</th></tr></thead><tbody>';
     $page = max(1, absint(rl_mail_input($_GET, 'paged')));

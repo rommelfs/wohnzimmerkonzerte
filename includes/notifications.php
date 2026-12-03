@@ -102,6 +102,7 @@ function rl_mail_subscribe(string $email, string $source, array $profile = []): 
     $email = strtolower(trim($email));
     if (!is_email($email) || strlen($email) > 254) return;
     if (!rl_access_email_allowed($email)) { rl_access_apply($email,$profile,0,'',true); return; }
+    if (rl_access_enabled()) return; // Membership approval owns subscription state in private mode.
     $table = rl_mail_table('subscribers');
     $row = rl_mail_subscriber($email);
     if ($row && (($row->status === 'confirmed' && $row->consent === rl_mail_consent()) || (int)$row->requested_at > time() - HOUR_IN_SECONDS)) return;
@@ -139,7 +140,9 @@ function rl_mail_confirm(int $id, string $token): bool {
 function rl_mail_unsubscribe(int $id, string $token): bool {
     global $wpdb;
     if (!hash_equals(rl_mail_token($id), $token)) return false;
+    $member=$wpdb->get_row($wpdb->prepare('SELECT email FROM '.rl_mail_table('subscribers').' WHERE id=%d',$id));
     $wpdb->update(rl_mail_table('subscribers'), ['status' => 'unsubscribed', 'token_hash' => '', 'reminder_token_hash'=>'', 'pending_consent'=>'', 'unsubscribed_at' => time()], ['id' => $id]);
+    if ($member && rl_access_enabled()) rl_access_leave($member->email);
     return true;
 }
 function rl_mail_page(string $message, string $form = '', string $title = 'Konzertbenachrichtigungen', string $state = ''): void {
@@ -165,21 +168,21 @@ function rl_mail_link(): void {
     if ($mode==='confirm') {
         if (!in_array($_SERVER['REQUEST_METHOD'],['GET','POST'],true)) rl_mail_page('Bitte öffne den Bestätigungslink aus deiner E-Mail.');
         if (!rl_mail_confirm($id,$token)) rl_mail_invalid_link();
-        rl_mail_page('Fertig! Deine Anmeldung ist jetzt vollständig bestätigt. Du erhältst künftig unsere Konzertbenachrichtigungen.','','Du bist angemeldet!','rl-mail-complete');
+        rl_mail_page(rl_access_enabled()?'Dein Newsletter-Abonnement ist bestätigt. Es gilt für unseren persönlich freigeschalteten Gästekreis. Konzerttermine und Ortsangaben bleiben hinter deinem persönlichen Gästezugang geschützt.':'Fertig! Deine Anmeldung ist jetzt vollständig bestätigt. Du erhältst künftig unsere Konzertbenachrichtigungen.','','Du bist angemeldet!','rl-mail-complete');
     }
     // Keep unsubscribe read-only on GET to avoid unintended scanner-triggered removals.
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         if (!rl_mail_unsubscribe($id,$token)) rl_mail_invalid_link();
-        rl_mail_page('Du erhältst keine weiteren Konzertbenachrichtigungen.','','Du bist abgemeldet.','rl-mail-complete');
+        rl_mail_page(rl_access_enabled()?'Du bist aus unserem Gästekreis abgemeldet. Du erhältst keine Konzertnachrichten mehr und dein persönlicher Gästezugang ist beendet.':'Du erhältst keine weiteren Konzertbenachrichtigungen.','','Du bist abgemeldet.','rl-mail-complete');
     }
     $form='<form class="rl-mail-confirm-action" method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="rl_mail_link"><input type="hidden" name="mode" value="unsubscribe"><input type="hidden" name="id" value="'.$id.'"><input type="hidden" name="token" value="'.esc_attr($token).'"><button class="button" type="submit">Jetzt abmelden</button></form>';
-    rl_mail_page('Möchtest du dich von den Konzertbenachrichtigungen abmelden?',$form,'Konzertbenachrichtigungen abmelden');
+    rl_mail_page(rl_access_enabled()?'Möchtest du unseren Gästekreis verlassen? Damit enden sowohl die Konzertnachrichten als auch dein persönlicher Gästezugang.':'Möchtest du dich von den Konzertbenachrichtigungen abmelden?',$form,rl_access_enabled()?'Aus dem Gästekreis abmelden':'Konzertbenachrichtigungen abmelden');
 }
 add_action('admin_post_rl_mail_link', 'rl_mail_link');
 add_action('admin_post_nopriv_rl_mail_link', 'rl_mail_link');
 
 function rl_mail_signup_form(): string {
-    if (!rl_access_can_view()) return rl_access_request_form();
+    if (rl_access_enabled()) return rl_access_can_view()?'<p>Du hast bereits Zugang zum persönlichen Gästekreis. <a href="'.esc_url(rl_access_url()).'">Gästezugang und Abmeldung öffnen</a></p>':rl_access_request_form();
     $user = wp_get_current_user();
     $email = $user->exists() ? $user->user_email : '';
     $id = wp_unique_id('rl-mail-');
@@ -191,7 +194,8 @@ function rl_mail_signup_form(): string {
         . '<p><label for="' . esc_attr($id) . '-first">Vorname (optional)</label><br><input id="' . esc_attr($id) . '-first" name="first_name" autocomplete="given-name" maxlength="100" value="' . esc_attr($user->first_name) . '"></p><p><label for="' . esc_attr($id) . '-last">Nachname (optional)</label><br><input id="' . esc_attr($id) . '-last" name="last_name" autocomplete="family-name" maxlength="100" value="' . esc_attr($user->last_name) . '"></p>'
         . '<p><label><input type="checkbox" name="consent" value="1" required> ' . esc_html(rl_mail_consent()) . '</label></p>'
         . ($privacy ? '<p><a href="' . esc_url($privacy) . '">Datenschutzhinweise</a></p>' : '')
-        . '<p class="rl-mail-steps">So geht’s: Formular absenden → E-Mail öffnen → Bestätigungslink anklicken. Ein Klick auf den Link genügt; danach bist du angemeldet.</p><button class="button" type="submit">Bestätigungs-E-Mail anfordern</button></form>';
+        . (rl_access_enabled()?'<p class="rl-mail-steps">Dieser Newsletter richtet sich an unseren persönlich freigeschalteten Gästekreis. Die Anmeldung zum Newsletter ersetzt keine Zugangsfreigabe. Konzerttermine und Ortsangaben siehst du erst nach Anmeldung mit deinem persönlichen Passwort.</p><p>Newsletter aktivieren: Formular absenden → E-Mail öffnen → Bestätigungslink anklicken. Dieser Klick bestätigt ausschließlich das Newsletter-Abonnement. Eine Abmeldung vom Newsletter lässt deinen Gästezugang bestehen.</p>':'<p class="rl-mail-steps">So geht’s: Formular absenden → E-Mail öffnen → Bestätigungslink anklicken. Ein Klick auf den Link genügt; danach bist du angemeldet.</p>')
+        . '<button class="button" type="submit">Bestätigungs-E-Mail anfordern</button></form>';
 }
 add_shortcode('rommelfangen_notifications', 'rl_mail_signup_form');
 function rl_mail_signup(): void {

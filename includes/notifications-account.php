@@ -2,6 +2,7 @@
 if (!defined('ABSPATH')) exit;
 
 add_action('woocommerce_after_order_notes', function ($checkout) {
+    if (rl_access_enabled()) return;
     woocommerce_form_field('rl_concert_notifications', ['type' => 'checkbox', 'label' => rl_mail_consent(), 'required' => false], false);
 });
 add_action('woocommerce_checkout_order_processed', function ($id, $data, $order) {
@@ -9,7 +10,7 @@ add_action('woocommerce_checkout_order_processed', function ($id, $data, $order)
 }, 10, 3);
 // Checkout Blocks use WooCommerce's supported additional checkout fields API.
 add_action('woocommerce_init', function () {
-    if (function_exists('woocommerce_register_additional_checkout_field')) {
+    if (!rl_access_enabled() && function_exists('woocommerce_register_additional_checkout_field')) {
         woocommerce_register_additional_checkout_field([
             'id' => 'rommelfangen/concert-notifications', 'label' => rl_mail_consent(),
             'location' => 'order', 'type' => 'checkbox', 'required' => false,
@@ -27,6 +28,7 @@ function rl_mail_order_signup($order, string $source): void {
     $order->save_meta_data();
 }
 add_action('woocommerce_account_dashboard', function () {
+    if (rl_access_enabled()) { echo '<p><a href="'.esc_url(rl_access_url()).'">Persönlichen Gästekreis und Abmeldung verwalten</a></p>';return; }
     $row = rl_mail_subscriber(wp_get_current_user()->user_email);
     echo '<section class="rl-mail-account"><h2>Konzertbenachrichtigungen</h2><p>Für deine Konto-Adresse: ' . esc_html(wp_get_current_user()->user_email) . '</p>';
     if ($row && $row->status === 'confirmed') echo '<p>Du bist angemeldet.</p>';
@@ -70,6 +72,7 @@ function rl_mail_privacy_export(string $email, int $page = 1): array {
 }
 function rl_mail_delete(int $id): void {
     global $wpdb;
+    if (rl_access_enabled()) { $member=$wpdb->get_row($wpdb->prepare('SELECT email FROM '.rl_mail_table('subscribers').' WHERE id=%d',$id));if ($member) rl_access_leave($member->email); }
     // Stop future sends before removing personal records.
     $wpdb->update(rl_mail_table('subscribers'), ['status' => 'unsubscribed'], ['id' => $id]);
     $wpdb->delete(rl_mail_table('deliveries'), ['subscriber_id' => $id]);

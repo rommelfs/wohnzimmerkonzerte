@@ -835,5 +835,5 @@ html.rl-gallery-open { overflow:hidden; }
   .site-footer .brand.rl-brand-height-limited:not(.rl-brand-logo-only) .brand-logo { max-width:min(var(--footer-logo-width,200px),var(--logo-mobile-width,200px),32vw); }
 }
 
-.rl-member-request input[type="email"],.rl-member-request input[name="first_name"]{width:100%;max-width:32rem;padding:.8rem;border:1px solid currentColor;border-radius:var(--radius)}
+.rl-member-request input[type="email"],.rl-member-request input[name="first_name"],.rl-member-request textarea{width:100%;max-width:32rem;padding:.8rem;border:1px solid currentColor;border-radius:var(--radius)}
 .rl-member-request p{margin-block:1.2rem}

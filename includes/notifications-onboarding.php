@@ -12,6 +12,7 @@ function rl_mail_send_confirmation(object $row,string $token,bool $reminder=fals
     $consent=(string)($row->pending_consent?:$row->consent);
     $intro=$reminder?'Du hast Konzertbenachrichtigungen angefordert. Deine Anmeldung ist noch nicht bestätigt.':'Danke für dein Interesse an unseren Wohnzimmerkonzerten!';
     $explanation=$row->status==='confirmed'?'Deine bisherige Anmeldung bleibt unverändert aktiv. Mit diesem Klick bestätigst du den unten beschriebenen erweiterten Themenumfang.':'Erst nach deinem Klick bist du angemeldet und erhältst Konzertbenachrichtigungen.';
+    if (rl_access_enabled()) $explanation.=' Dieser Klick bestätigt ausschließlich dein Newsletter-Abonnement für unseren persönlichen Gästekreis und ersetzt keine Gäste-Freigabe. Konzerttermine und Ortsangaben sind erst nach Anmeldung mit deinem persönlichen Passwort sichtbar.';
     $text="$intro\n\nNur noch ein Klick: Öffne diesen Link, um deine Anmeldung bei $site abzuschließen:\n$url\n\nDu musst auf der Website nichts mehr anklicken. $explanation\n\n$consent\n\nDer Link gilt 48 Stunden. Falls du die Anmeldung nicht angefordert hast, ignoriere diese Nachricht.";
     $html='<h1>Nur noch ein Klick!</h1><p>'.esc_html($intro).'</p><p>Klicke auf den Button, um deine Anmeldung bei '.esc_html($site).' abzuschließen.</p><p style="margin:28px 0"><a href="'.esc_url($url).'" style="display:inline-block;padding:16px 24px;background:#263b31;color:#ffffff;font-weight:bold;text-decoration:none;border-radius:6px">Ja, Anmeldung bestätigen</a></p><p><strong>Danach bist du fertig.</strong> Auf der Website ist kein weiterer Klick nötig.</p><p>'.esc_html($explanation).'</p><p>'.esc_html($consent).'</p><p>Der Link gilt 48 Stunden. Falls du die Anmeldung nicht angefordert hast, ignoriere diese Nachricht.</p>';
     return rl_mail_send($row->email,($reminder?'Erinnerung: ':'').'Nur noch ein Klick – Konzertanmeldung bestätigen',$html,$text);
@@ -24,6 +25,7 @@ function rl_mail_reminder_error(object $row): ?WP_Error {
     return null;
 }
 function rl_mail_remind(int $id) {
+    if (rl_access_enabled()) return new WP_Error('members','Anmeldungen werden im persönlichen Gästekreis verwaltet.');
     global $wpdb;$table=rl_mail_table('subscribers');
     $row=$wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE id=%d",$id));
     if (!$row) return new WP_Error('missing','Anmeldung nicht gefunden.');
@@ -39,6 +41,7 @@ function rl_mail_remind(int $id) {
 }
 // One site-local event follows the earliest eligible request; init also recovers old pending entries.
 function rl_mail_reminder_schedule(): void {
+    if (rl_access_enabled()) { wp_clear_scheduled_hook('rl_mail_reminders');return; }
     if (get_option('rl_mail_schema')!==RL_MAIL_SCHEMA) return;
     global $wpdb;
     $requested=$wpdb->get_var($wpdb->prepare('SELECT MIN(requested_at) FROM '.rl_mail_table('subscribers')." WHERE status='pending' AND reminded_at=0 AND requested_at>=%d",time()-5*DAY_IN_SECONDS));
@@ -51,6 +54,7 @@ function rl_mail_reminder_schedule(): void {
     }
 }
 function rl_mail_reminder_tick(): void {
+    if (rl_access_enabled()) return;
     global $wpdb;
     $ids=$wpdb->get_col($wpdb->prepare('SELECT id FROM '.rl_mail_table('subscribers')." WHERE status='pending' AND reminded_at=0 AND requested_at<=%d AND requested_at>=%d ORDER BY requested_at,id LIMIT 20",time()-HOUR_IN_SECONDS,time()-5*DAY_IN_SECONDS));
     try { foreach ($ids as $id) rl_mail_remind((int)$id); }

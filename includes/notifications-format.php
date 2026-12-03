@@ -78,7 +78,7 @@ function rl_mail_render(object $campaign, array $values): array {
     $transactional=!empty($campaign->transactional);
     $notice = $transactional ? 'Information zu deiner Konzertbuchung. Bei Fragen antworte bitte auf diese E-Mail.' : 'Du erhältst diese Nachricht, weil du Konzertbenachrichtigungen abonniert hast.';
     $text .= "\n\n" . $notice . ($transactional ? '' : "\nAbmelden:\n" . $values['{Abmeldelink}']);
-    if ($html_mode && !$transactional) $html .= '<hr><p>' . esc_html($notice) . '<br><a href="' . esc_url($values['{Abmeldelink}']) . '">Konzertbenachrichtigungen abmelden</a></p>';
+    if ($html_mode && !$transactional) $html .= '<hr><p>' . esc_html($notice) . '<br><a href="' . esc_url($values['{Abmeldelink}']) . '">'.(rl_access_enabled()?'Aus dem Gästekreis abmelden (beendet auch den Zugang)':'Konzertbenachrichtigungen abmelden').'</a></p>';
     if ($html_mode && $transactional) $html .= '<hr><p>'.esc_html($notice).'</p>';
     foreach (['imprint'=>'Impressum','privacy'=>'Datenschutz'] as $key=>$label) {
         if ($url = rl_setting($key)) {

@@ -13,7 +13,7 @@ add_action('admin_menu',static function () {
 function rl_access_admin(): void {
     if (!current_user_can('manage_options')) return;
     $settings=rl_access_options();
-    echo '<div class="wrap"><h1>Persönlicher Gästekreis</h1><p>Erst E-Mail bestätigen, dann freigeben. Ein bestehendes Benutzerkonto oder Newsletter-Abonnement allein gewährt keinen Zugang. Freigaben gelten nur für diese Website.</p>';
+    echo '<div class="wrap"><h1>Persönlicher Gästekreis</h1><p>Erst E-Mail bestätigen, dann freigeben. Bestehende bestätigte Newsletterkontakte kannst du unten direkt freischalten. Ein Benutzerkonto oder Abonnement allein gewährt keinen Zugang. Freigaben gelten nur für diese Website.</p>';
     echo '<p><a class="button" href="'.esc_url(rl_access_url()).'">Gästezugang öffnen</a></p>';
     echo '<div class="notice notice-warning inline"><p><strong>Server-Einrichtung erforderlich:</strong> Direkt abrufbare Uploads sowie Webserver-/CDN-Caches müssen zusätzlich abgesichert werden. Die Anleitung <code>docs/PRIVATE-ACCESS.md</code> gehört zur Einrichtung. Öffentliche Seiten und Texte auf Adressen und Konzertankündigungen prüfen.</p></div>';
     if (isset($_GET['rl_result'])) echo '<div class="notice notice-info inline"><p>'.esc_html(sanitize_text_field(wp_unslash($_GET['rl_result']))).'</p></div>';
@@ -22,14 +22,14 @@ function rl_access_admin(): void {
     echo '<p><label><input type="checkbox" name="rl_access[auto_referral]" value="1" '.checked($settings['auto_referral'],true,false).'> Gültige Empfehlungen nach E-Mail-Bestätigung automatisch freigeben</label><br>Ohne diese Option prüfst du auch empfohlene Personen persönlich. Nicht empfohlene Anfragen erfordern immer deine Freigabe.</p>';
     foreach (['public_message'=>'Öffentlicher Hinweis','review_notice'=>'Hinweis zum Freigabeverfahren'] as $key=>$label) echo '<p><label>'.esc_html($label).'<br><textarea class="large-text" rows="3" name="rl_access['.$key.']">'.esc_textarea($settings[$key]).'</textarea></label></p>';
     submit_button('Zugangsregeln speichern');echo '</form><h2>Anfragen und Freigaben</h2>';
-    $state=sanitize_key($_GET['state']??'pending');$states=['pending'=>'Freigabe ausstehend','unverified'=>'E-Mail unbestätigt','approved'=>'Freigegeben','revoked'=>'Gesperrt','rejected'=>'Abgelehnt'];
+    $state=sanitize_key($_GET['state']??'pending');$states=['pending'=>'Freigabe ausstehend','unverified'=>'E-Mail unbestätigt','approved'=>'Freigegeben','revoked'=>'Gesperrt / abgemeldet','rejected'=>'Abgelehnt'];
     if (!isset($states[$state])) $state='pending';
     echo '<p>';foreach ($states as $key=>$label) echo '<a class="button" href="'.esc_url(add_query_arg(['post_type'=>'rl_concert','page'=>'rl-access','state'=>$key],admin_url('edit.php'))).'">'.esc_html($label).'</a> ';echo '</p>';
     $page=max(1,absint($_GET['paged']??1));$query=new WP_Query(['post_type'=>'rl_member_request','post_status'=>'private','posts_per_page'=>50,'paged'=>$page,'orderby'=>'ID','order'=>'DESC','meta_key'=>'_rl_member_status','meta_value'=>$state]);
-    echo '<table class="widefat striped"><thead><tr><th>Person</th><th>Empfehlung</th><th>Newsletter / Mailstatus</th><th>Aktionen</th></tr></thead><tbody>';
+    echo '<table class="widefat striped"><thead><tr><th>Person</th><th>Bekanntheitsverhältnis / Empfehlung</th><th>Bestätigung / Zugangsmail</th><th>Aktionen</th></tr></thead><tbody>';
     foreach ($query->posts as $request) {
         $id=$request->ID;$ref=get_user_by('id',(int)get_post_meta($id,'_rl_member_referrer',true));
-        echo '<tr><td>'.esc_html(trim(get_post_meta($id,'_rl_member_name',true).' '.get_post_meta($id,'_rl_member_last',true))).'<br>'.esc_html(get_post_meta($id,'_rl_member_email',true)).'</td><td>'.esc_html($ref?$ref->user_email:'Direkte Anfrage').'</td><td>'.(get_post_meta($id,'_rl_member_newsletter',true)==='1'?'Newsletter gewünscht (zusätzliche Bestätigung)':'Keine Newsletter-Einwilligung').'<br>Zugangsmail: '.esc_html(get_post_meta($id,'_rl_member_access_mail',true)?:'—').'<br>Bestätigungsmail: '.esc_html(get_post_meta($id,'_rl_member_verification_mail',true)?:'—').'</td><td>';
+        echo '<tr><td>'.esc_html(trim(get_post_meta($id,'_rl_member_name',true).' '.get_post_meta($id,'_rl_member_last',true))).'<br>'.esc_html(get_post_meta($id,'_rl_member_email',true)).'</td><td>'.nl2br(esc_html(get_post_meta($id,'_rl_member_relationship',true)?:'Keine Angabe (z. B. bestehender Newsletterkontakt)')).'<br>'.esc_html($ref?$ref->user_email:'Direkte Anfrage').'</td><td>'.(get_post_meta($id,'_rl_member_verified',true)?'Anmeldung bestätigt':'E-Mail-Bestätigung offen').'<br>Zugangsmail: '.esc_html(get_post_meta($id,'_rl_member_access_mail',true)?:'—').'<br>Bestätigungsmail: '.esc_html(get_post_meta($id,'_rl_member_verification_mail',true)?:'—').'</td><td>';
         $actions=match($state) {'pending'=>['approve'=>'Freigeben','reject'=>'Ablehnen'],'approved'=>['revoke'=>'Zugang sperren','resend'=>'Zugangslink erneut senden'],'revoked','rejected'=>['reopen'=>'Erneut zur Freigabe vorlegen'],'unverified'=>['verify_mail'=>'Bestätigung erneut senden','reject'=>'Ablehnen'],default=>[]};
         foreach ($actions as $action=>$label) {
             echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" style="display:inline-block;margin:2px"><input type="hidden" name="action" value="rl_access_manage"><input type="hidden" name="request" value="'.$id.'"><input type="hidden" name="operation" value="'.$action.'">';wp_nonce_field('rl_access_manage_'.$id);echo '<button class="button">'.esc_html($label).'</button></form>';
@@ -39,7 +39,7 @@ function rl_access_admin(): void {
     if (!$query->posts) echo '<tr><td colspan="4">Keine Anfragen in dieser Kategorie.</td></tr>';
     echo '</tbody></table>';
     if ($query->max_num_pages>1) echo wp_kses_post(paginate_links(['base'=>add_query_arg('paged','%#%'),'format'=>'','current'=>$page,'total'=>$query->max_num_pages]));
-    echo '<h2>Bestehende Kontakte aufnehmen</h2><p>Bestehende Newsletter-Abonnenten werden nicht automatisch freigeschaltet. Bitte sie, über den Gästezugang ihre eigene Anfrage zu bestätigen. Ein Zugang kann gesperrt werden, ohne das Benutzerkonto oder die Mitgliedschaft auf anderen Websites zu löschen.</p></div>';
+    rl_access_newsletter_admin();echo '</div>';
 }
 add_action('admin_post_rl_access_manage',static function () {
     if ($_SERVER['REQUEST_METHOD']!=='POST' || !current_user_can('manage_options')) wp_die('Nicht erlaubt.','',['response'=>403]);
@@ -53,7 +53,7 @@ add_action('admin_post_rl_access_manage',static function () {
         update_post_meta($id,'_rl_member_status',get_post_meta($id,'_rl_member_verified',true)?'pending':'unverified');$result='Anfrage erneut vorgelegt. Unbestätigte Personen müssen zunächst erneut ihre E-Mail bestätigen.';
     } elseif ($operation==='verify_mail' && $state==='unverified') {
         update_post_meta($id,'_rl_member_requested',0);
-        rl_access_apply((string)get_post_meta($id,'_rl_member_email',true),['first_name'=>get_post_meta($id,'_rl_member_name',true),'last_name'=>get_post_meta($id,'_rl_member_last',true)],0,'',get_post_meta($id,'_rl_member_newsletter',true)==='1');
+        rl_access_apply((string)get_post_meta($id,'_rl_member_email',true),['first_name'=>get_post_meta($id,'_rl_member_name',true),'last_name'=>get_post_meta($id,'_rl_member_last',true),'relationship'=>get_post_meta($id,'_rl_member_relationship',true)],0,'',get_post_meta($id,'_rl_member_newsletter',true)==='1');
         $result='Neue Bestätigung angefordert; Mailstatus bitte prüfen.';
     } elseif ($operation==='resend' && $state==='approved') {
         $email=(string)get_post_meta($id,'_rl_member_email',true);$url=wp_lostpassword_url(rl_access_url());
@@ -66,7 +66,7 @@ add_action('admin_post_rl_access_manage',static function () {
 add_filter('wp_privacy_personal_data_exporters',static function ($exporters) {
     $exporters['rl-members']=['exporter_friendly_name'=>'Persönlicher Gästekreis','callback'=>static function ($email,$page=1) {
         $data=[];$id=rl_access_request_for($email);
-        if ($id) { $fields=[];foreach (['email','name','last','status','requested','verified','request_consent','newsletter','newsletter_consent','referrer','approved','approved_by','user'] as $field) $fields[]=['name'=>$field,'value'=>(string)get_post_meta($id,'_rl_member_'.$field,true)];$data[]=['group_id'=>'rl-members','group_label'=>'Persönlicher Gästekreis','item_id'=>'rl-member-'.$id,'data'=>$fields]; }
+        if ($id) { $fields=[];foreach (['email','name','last','relationship','status','requested','verified','request_consent','unified','withdrawn','verified_source','newsletter_subscriber','approval_source','newsletter','newsletter_consent','referrer','approved','approved_by','user'] as $field) $fields[]=['name'=>$field,'value'=>(string)get_post_meta($id,'_rl_member_'.$field,true)];$data[]=['group_id'=>'rl-members','group_label'=>'Persönlicher Gästekreis','item_id'=>'rl-member-'.$id,'data'=>$fields]; }
         return ['data'=>$data,'done'=>true];
     }];return $exporters;
 });
