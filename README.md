@@ -2,6 +2,10 @@
 
 Eigenständiges WordPress-Plugin für Wohnzimmerkonzerte, nach dem Installationsprinzip von [taka-platform](https://github.com/rommelfs/taka-platform). Das Repository wird direkt nach **`wp-content/plugins/wohnzimmerkonzerte`** geklont und dort mit **`git pull --ff-only`** aktualisiert. Es funktioniert auf einer Einzelwebsite und in WordPress Multisite.
 
+## Öffentliche Rückblicke und gestaltete Anmeldung ab 2.3
+
+Logo, vergangene Konzerte und zugeordnete Rückblickmedien sind öffentlich; zukünftige Konzertinformationen bleiben geschützt. Anmeldung, Passwortvergabe und Passwortzurücksetzung erscheinen im Design der Konzertwebsite. Die sichere WordPress-Kontoverwaltung und ihre Authentifizierungshooks bleiben bestehen. **Bei bereits eingerichtetem Nginx-Uploadschutz den aktualisierten internen Autorisierungsblock aus [der Anleitung](docs/PRIVATE-ACCESS.md) übernehmen**, damit öffentliche Medien auch serverseitig freigegeben werden.
+
 ## Bearbeitbare Zugangsmails ab 2.2
 
 Unter **Konzerte → Gästekreis → Zugangsmail bearbeiten** Betreff, Button und Texte für neue/vorhandene Konten sowie erneuten Versand anpassen. Die Standardmail beschreibt den privaten Veranstaltungsrahmen und persönliche Empfehlungen. Empfehlungen speichern auch das angegebene Bekanntheitsverhältnis. Normale Gäste bleiben nach Anmeldung auf der Konzertwebsite; Dashboard und WordPress-Werkzeugleiste sind für sie gesperrt bzw. ausgeblendet. Administratoren behalten ihre Rechte.

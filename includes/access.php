@@ -19,7 +19,7 @@ add_action('init','rl_access_seed_options',1);
 add_action('save_post',static function () { unset($GLOBALS['rl_access_default_cache'][get_current_blog_id()]);rl_access_seed_options(); });
 add_action('updated_option',static function ($name) { if ($name==='rl_site') unset($GLOBALS['rl_access_default_cache'][get_current_blog_id()]); });
 function rl_access_options(): array {
-    return array_replace(['enabled'=>rl_access_default_enabled(),'auto_referral'=>false,'public_message'=>'Informationen zu unseren privaten Konzertabenden stehen nur persönlich freigeschalteten Gästen zur Verfügung.','review_notice'=>'Deine Anfrage wird persönlich geprüft. Eine Empfehlung allein ist noch keine Freigabe.'],(array)get_option('rl_access',[]));
+    return array_replace(['enabled'=>rl_access_default_enabled(),'auto_referral'=>false,'public_message'=>'Informationen zu kommenden privaten Konzertabenden stehen nur persönlich freigeschalteten Gästen zur Verfügung. Rückblicke auf vergangene Abende sind öffentlich.','review_notice'=>'Deine Anfrage wird persönlich geprüft. Eine Empfehlung allein ist noch keine Freigabe.'],(array)get_option('rl_access',[]));
 }
 function rl_access_enabled(): bool { return (bool)rl_access_options()['enabled']; }
 function rl_access_key(): string { global $wpdb; return $wpdb->get_blog_prefix(get_current_blog_id()).'rl_member_state'; }
@@ -203,6 +203,6 @@ add_action('admin_post_rl_access_invite',static function () {
     wp_safe_redirect(rl_access_url());exit;
 });
 // Accessible to nginx auth_request for static files; never echoes membership information.
-function rl_access_auth(): void { nocache_headers();status_header(rl_access_can_view()?204:401);exit; }
+function rl_access_auth(): void { nocache_headers();status_header((rl_access_can_view() || rl_access_public_media_uri((string)($_SERVER['HTTP_X_RL_MEDIA_URI']??'')))?204:401);exit; }
 // Use a front-end request: image requests carry logged_in cookies, not wp-admin auth cookies.
 add_action('init',static function () { if (isset($_GET['rl_media_auth'])) rl_access_auth(); },0);

@@ -109,7 +109,7 @@ add_action('rl_ops_tick','rl_ops_tick');
 add_action('init',static function () { if (!wp_next_scheduled('rl_ops_tick')) wp_schedule_event(time()+HOUR_IN_SECONDS,'hourly','rl_ops_tick'); },25);
 
 function rl_calendar_content(int $id): string {
-    if (!rl_access_read_allowed()) return '';
+    if (!rl_access_read_allowed() && rl_access_protected($id)) return '';
     $escape=static fn($value)=>str_replace(["\\","\r","\n",',',';'],["\\\\",'',"\\n","\\,","\\;"],wp_strip_all_tags((string)$value));
     $start=rl_timestamp((string)get_post_meta($id,'rl_start',true));$end=rl_timestamp((string)get_post_meta($id,'rl_end',true));
     $lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Rommelfangen//Konzerte//DE','BEGIN:VEVENT','UID:rl-'.get_current_blog_id().'-'.$id.'@'.wp_parse_url(home_url(),PHP_URL_HOST),'DTSTAMP:'.gmdate('Ymd\THis\Z'),'DTSTART:'.gmdate('Ymd\THis\Z',$start),'SUMMARY:'.$escape(get_the_title($id)),'LOCATION:'.$escape(get_post_meta($id,'rl_venue',true)),'URL:'.get_permalink($id)];
@@ -121,8 +121,9 @@ function rl_calendar_content(int $id): string {
 }
 function rl_calendar_url(int $id): string { return add_query_arg(['action'=>'rl_calendar','concert'=>$id],admin_url('admin-post.php')); }
 function rl_calendar_download(): void {
-    if (!rl_access_can_view()) rl_access_response('Bitte melde dich mit deinem freigeschalteten Gästezugang an.');
-    $id=absint(rl_mail_input($_GET,'concert'));if (get_post_type($id)!=='rl_concert' || get_post_status($id)!=='publish' || !rl_timestamp((string)get_post_meta($id,'rl_start',true))) wp_die('Konzert nicht gefunden.','',['response'=>404]);
+    $id=absint(rl_mail_input($_GET,'concert'));
+    if (!rl_access_can_view() && rl_access_protected($id)) rl_access_response('Bitte melde dich mit deinem freigeschalteten Gästezugang an.');
+    if (get_post_type($id)!=='rl_concert' || get_post_status($id)!=='publish' || !rl_timestamp((string)get_post_meta($id,'rl_start',true))) wp_die('Konzert nicht gefunden.','',['response'=>404]);
     nocache_headers();header('Content-Type: text/calendar; charset=UTF-8');header('Content-Disposition: attachment; filename="konzert-'.$id.'.ics"');echo rl_calendar_content($id);exit;
 }
 add_action('admin_post_rl_calendar','rl_calendar_download');add_action('admin_post_nopriv_rl_calendar','rl_calendar_download');

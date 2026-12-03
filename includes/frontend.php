@@ -2,7 +2,7 @@
 if (!defined('ABSPATH')) exit;
 function rl_date(int $timestamp): string { return wp_date(rl_site()['date_format'] ?: 'd. F Y · H:i', $timestamp); }
 function rl_media(int $id, string $size='large', string $class=''): void {
-    if (!rl_access_read_allowed()) $id=0;
+    if (!rl_access_read_allowed() && $id && rl_access_protected($id)) $id=0;
     if ($id && wp_attachment_is_image($id)) { echo wp_get_attachment_image($id,$size,false,['loading'=>'lazy','class'=>$class]); return; }
     echo '<img class="'.esc_attr($class).'" src="'.esc_url(plugins_url('assets/stage.svg',RL_PLUGIN_FILE)).'" alt="'.esc_attr(rl_ui('image_alt')).'" loading="lazy">';
 }
@@ -118,7 +118,7 @@ add_filter('document_title_parts',function ($parts) {
 
 add_filter('woocommerce_enable_order_notes_field', static fn($enabled)=>function_exists('WC') && WC()->cart && !WC()->cart->needs_shipping() ? false : $enabled);
 function rl_section_visible(array $section): bool {
-    if (!rl_access_can_view() && in_array($section['type'],['hero','upcoming','past','stories','testimonials','tickets','gift'],true)) return false;
+    if (!rl_access_can_view() && in_array($section['type'],['upcoming','stories','testimonials','tickets','gift'],true)) return false;
     if (empty($section['enabled'])) return false;
     if (empty($section['hide_empty'] ?? true)) return true;
     return match ($section['type']) {

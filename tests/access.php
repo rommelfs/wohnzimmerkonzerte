@@ -21,7 +21,7 @@ try {
     rl_access_expect(get_post_meta($event,'rl_venue',true)==='' && get_the_title($event)==='' && get_the_excerpt($event)==='' && rl_calendar_content($event)==='','Metadata, snippets and calendar contents are protected');
     rl_access_expect(!$product->is_purchasable() && !rl_ticket_open($product),'Guest cannot buy through a direct product ID');
     rl_access_expect(str_contains(rl_render_shop(),'Gästekreis') && !str_contains(rl_render_home(),'Access secret'),'Shortcodes expose access instructions without event information');
-    foreach (['/wp/v2/rl_concert','/wp/v2/media','/wp/v2/posts','/wp/v2/search','/wc/store/v1/products','/wc/store/v1/cart','/oembed/1.0/embed'] as $route) {
+    foreach (['/wp/v2/rl_concert/'.$event,'/wp/v2/posts','/wp/v2/search','/wc/store/v1/products','/wc/store/v1/cart','/oembed/1.0/embed'] as $route) {
         $result=apply_filters('rest_pre_dispatch',null,rest_get_server(),new WP_REST_Request('GET',$route));rl_access_expect(is_wp_error($result) && $result->get_error_data()['status']===401,'Anonymous REST request is blocked: '.$route);
     }
     $sitemaps=apply_filters('wp_sitemaps_post_types',['rl_concert'=>true,'product'=>true,'page'=>true]);rl_access_expect(!isset($sitemaps['rl_concert'],$sitemaps['product']) && isset($sitemaps['page']),'Public sitemap excludes protected types');

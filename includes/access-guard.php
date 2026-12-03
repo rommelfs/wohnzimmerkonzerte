@@ -4,11 +4,11 @@ if (!defined('ABSPATH')) exit;
 /** Cron needs event data, but every outbound recipient is independently authorized. */
 function rl_access_read_allowed(): bool { return rl_access_can_view() || wp_doing_cron(); }
 function rl_access_protected(int $id): bool {
-    return in_array(get_post_type($id),['rl_concert','product','product_variation','post','rl_testimonial','attachment'],true);
+    return in_array(get_post_type($id),['rl_concert','product','product_variation','post','rl_testimonial','attachment'],true) && !in_array($id,rl_access_public_ids(),true);
 }
 function rl_access_is_portal(): bool { return !empty($GLOBALS['rl_access_portal_route']) || isset($_GET['rl_members']) || rl_shortcode_page('rommelfangen_access'); }
 function rl_access_denied_route(): bool {
-    return !rl_access_can_view() && (!empty($GLOBALS['rl_access_denied_route']) || rl_is_ticket_shop() || is_post_type_archive(['rl_concert','product','post'])
+    return !rl_access_can_view() && (!empty($GLOBALS['rl_access_denied_route']) || rl_is_ticket_shop() || is_post_type_archive(['product','post'])
         || is_search() || is_tax() || is_category() || is_tag() || is_author()
         || (function_exists('is_woocommerce') && (is_woocommerce() || is_cart() || is_checkout() || is_account_page())));
 }
@@ -22,21 +22,25 @@ add_action('pre_get_posts',static function ($query) {
     if (rl_access_read_allowed()) return;
     if ($query->is_main_query()) {
         $types=(array)$query->get('post_type');$id=(int)($query->get('p') ?: $query->get('attachment_id'));
-        if (array_intersect($types,['rl_concert','product','product_variation','post','attachment','rl_testimonial']) || ($id && rl_access_protected($id))) $GLOBALS['rl_access_denied_route']=true;
+        if (($id && rl_access_protected($id)) || (!$id && array_intersect($types,['product','product_variation','post','rl_testimonial']))) $GLOBALS['rl_access_denied_route']=true;
         $slug=$query->get('name') ?: $query->get('attachment');
         if ($slug) {
             global $wpdb;
-            if ($wpdb->get_var($wpdb->prepare("SELECT ID FROM $wpdb->posts WHERE post_name=%s AND post_type IN ('rl_concert','product','product_variation','post','attachment','rl_testimonial') LIMIT 1",$slug))) $GLOBALS['rl_access_denied_route']=true;
+            if (($found=$wpdb->get_var($wpdb->prepare("SELECT ID FROM $wpdb->posts WHERE post_name=%s AND post_type IN ('rl_concert','product','product_variation','post','attachment','rl_testimonial') LIMIT 1",$slug))) && rl_access_protected((int)$found)) $GLOBALS['rl_access_denied_route']=true;
         }
     }
     $query->set('suppress_filters',false);
 },PHP_INT_MAX);
 add_filter('posts_where',static function ($where) {
     if (rl_access_read_allowed()) return $where;
-    global $wpdb;return $where." AND $wpdb->posts.post_type NOT IN ('rl_concert','product','product_variation','post','rl_testimonial','attachment')";
+    global $wpdb;$ids=implode(',',rl_access_public_ids()?:[0]);return $where." AND ($wpdb->posts.post_type NOT IN ('rl_concert','product','product_variation','post','rl_testimonial','attachment') OR $wpdb->posts.ID IN ($ids))";
 },PHP_INT_MAX);
 add_filter('get_post_metadata',static function ($value,$id,$key,$single) {
+    if (!rl_access_read_allowed() && $key==='rl_private_address') return $single?'':[];
     if (!rl_access_read_allowed() && rl_access_protected((int)$id)) return $single?'':[];
+    if (!rl_access_read_allowed() && $key==='' && get_post_type($id)==='rl_concert') {
+        global $wpdb;$safe=[];foreach ($wpdb->get_results($wpdb->prepare("SELECT meta_key,meta_value FROM $wpdb->postmeta WHERE post_id=%d AND meta_key<>'rl_private_address'",$id)) as $row) $safe[$row->meta_key][]=$row->meta_value;return $safe;
+    }
     return $value;
 },PHP_INT_MAX,4);
 foreach (['the_title','get_the_excerpt'] as $filter) add_filter($filter,static function ($text,$post=0) {
@@ -47,6 +51,9 @@ add_filter('the_content',static function ($text) { return !rl_access_read_allowe
 add_filter('get_the_terms',static function ($terms,$id) { return !rl_access_read_allowed() && rl_access_protected((int)$id)?false:$terms; },PHP_INT_MAX,2);
 add_filter('rest_pre_dispatch',static function ($result,$server,$request) {
     if (rl_access_can_view()) return $result;
+    if (preg_match('~^/wp/v2/(rl_concert|media)(?:/(\d+))?/?$~',$request->get_route(),$match)) {
+        if (empty($match[2]) || !rl_access_protected((int)$match[2])) return $result;
+    }
     // Media/search/oEmbed and the Store API can return images, dates and product titles.
     if (preg_match('~^/(?:wp/v2/(?:rl_concert|rl_testimonial|posts|media|search|tags|categories)(?:/|$)|wc/store(?:/|$)|wc/v[0-9]+/(?:products|reports)(?:/|$)|oembed/|wc-analytics(?:/|$))~',$request->get_route())) return new WP_Error('rl_private','Persönlicher Gästezugang erforderlich.',['status'=>is_user_logged_in()?403:401]);
     return $result;

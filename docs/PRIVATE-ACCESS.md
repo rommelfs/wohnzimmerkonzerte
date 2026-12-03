@@ -24,13 +24,21 @@ Der geschützte Modus ist auf einer Konzertwebsite nach dem Update **standardmä
 - **Abmelden und sperren betreffen den gesamten Gästekreis:** Der Abmeldelink in Konzertnachrichten und im Gästeportal beendet Nachrichten und Gästezugang gemeinsam. Auch eine Sperrung im Backend stoppt den Versand und entzieht aktiven Sitzungen den Zugang. Bereits vorgemerkte private Konzertmails werden dann übersprungen. Neue Anmeldungen werden ausschließlich durch den gemeinsamen Ablauf aufgenommen. Vor Version 2.1 ausdrücklich ohne Nachrichten freigegebene Konten werden nicht nachträglich ungefragt für E-Mails angemeldet.
 - Unbestätigte Gästeanfragen werden nach sieben Tagen bereinigt, abgelaufene Empfehlungen nach weiteren sieben Tagen. Bestätigte Anfragen bleiben zur Bearbeitung bzw. als Freigabenachweis erhalten. Datenschutzexport und -löschung sind über die WordPress-Werkzeuge integriert.
 
+## Öffentliche Rückblicke und Anmeldung im Website-Design ab 2.3
+
+Das ausgewählte Haupt-/Footerlogo und Website-Icon sind öffentlich. Veröffentlichte Konzerte mit einem gültigen Beginn in der Vergangenheit können ohne Anmeldung gelesen werden, einschließlich ihrer zugeordneten Bilder, Galerien und Videos. Zukünftige Konzerte, Entwürfe und Konzerte ohne gültigen Beginn bleiben geschützt. Bilder werden anhand von Konzertbild, Designvarianten, Galerie, Videovorschau, Medienzuordnung und eingebetteten Bild-IDs klassifiziert. Ein gleichzeitig für einen zukünftigen Abend verwendetes Bild bleibt vorsichtshalber geschützt; Logos bleiben ausdrücklich öffentlich. Für öffentliche Rückblicke und vertrauliche Vorankündigungen getrennte Dateien verwenden. Nicht zugeordnete Uploads werden nicht automatisch veröffentlicht. Die operative private Adresse bleibt auch bei vergangenen Konzerten geschützt; öffentliche Rückblicktexte separat prüfen.
+
+Anmeldung, Passwortvergabe, Zurücksetzung, Fehlerhinweise und Bestätigungsseiten verwenden Logo, Farben, Schriften und Gestaltung der Konzertwebsite. Die Formulare laufen weiter über den originalen WordPress-Anmeldecontroller und seine üblichen URLs (`wp-login.php`); dadurch bleiben die Passwort-/Cookie-Prüfungen, Einmal-Links und Authentifizierungshooks erhalten. Es gibt keinen zweiten, selbst implementierten Passwortmechanismus. Bestehende Sicherheits-/2FA-Erweiterungen bleiben eingebunden und sollten wie üblich nach einem Update auf dem tatsächlichen System mitgeprüft werden.
+
+**Bestehenden Nginx-Uploadschutz ergänzen:** Im internen `location = /_rl_member_auth` den unten gezeigten dedizierten `SCRIPT_FILENAME`/`SCRIPT_NAME` verwenden und `fastcgi_param HTTP_X_RL_MEDIA_URI $request_uri;` ergänzen. Danach Nginx nach erfolgreichem `nginx -t` neu laden. Erst damit kann WordPress die tatsächlich angefragte Datei prüfen und öffentliche Logos/Rückblickmedien ohne Anmeldung freigeben. Die vollständige Konfiguration weiter unten enthält diese Zeile bereits. Den Header immer aus `$request_uri` setzen; keinen vom Browser angelieferten Header übernehmen. Geschützte Dateien erfordern weiterhin eine freigeschaltete Sitzung. Alternative Domains und Caches weiterhin nach Anleitung absichern. Unbekannte Dateivarianten bleiben gesperrt.
+
 ## Zugangsmail und Anmeldung ab Version 2.2
 
 Unter **Konzerte → Gästekreis → Zugangsmail bearbeiten** lassen sich Betreff, Button und drei Textvorlagen bearbeiten: neue Konten mit Passwortsetzung, vorhandene Konten mit bestehendem Passwort und erneuter Versand mit Passwortwiederherstellung. Die Standardtexte erläutern den privaten Veranstaltungsrahmen, persönlich bekannte und eingeladene Gäste sowie Empfehlungen. Eine Freischaltung wird ausdrücklich von der persönlichen Einladung zu einem konkreten Abend unterschieden.
 
 Die Vorlagen unterstützen `{Anrede}`, `{Vorname}`, `{Name}`, `{Email}`, `{Website}`, `{Gaestezugang}` und `{Zugangslink}`. Absätze bleiben erhalten; HTML wird entfernt. Der passende Zugangsbutton samt Textlink wird immer automatisch ergänzt. Leere Felder verwenden den Standardtext. Änderungen an den Vorlagen versenden keine Nachrichten und ändern keine bestehenden Passwörter. Die Einstellungen gelten je Multisite-Website getrennt.
 
-Neue Gäste erhalten die Rolle **Abonnent**, keine Verwaltungsrechte. Nach Anmeldung gelangen sie zur Konzertwebsite bzw. einem gültigen Frontend-Ziel wie ihrem Warenkorb. Auf der Konzertwebsite werden Dashboard und WordPress-Werkzeugleiste für normale Gäste gesperrt/ausgeblendet. Notwendige Formular- und AJAX-Endpunkte bleiben erreichbar. Bestehende Administrator-, Redaktions- und Shop-Verwaltungsrechte werden nicht entzogen. Passwortsetzung und Anmeldung verwenden weiterhin die WordPress-Anmeldeseite.
+Neue Gäste erhalten die Rolle **Abonnent**, keine Verwaltungsrechte. Nach Anmeldung gelangen sie zur Konzertwebsite bzw. einem gültigen Frontend-Ziel wie ihrem Warenkorb. Auf der Konzertwebsite werden Dashboard und WordPress-Werkzeugleiste für normale Gäste gesperrt/ausgeblendet. Notwendige Formular- und AJAX-Endpunkte bleiben erreichbar. Bestehende Administrator-, Redaktions- und Shop-Verwaltungsrechte werden nicht entzogen. Passwortsetzung und Anmeldung verwenden den WordPress-Anmeldecontroller, ab Version 2.3 im Design der Konzertwebsite.
 
 Bei einer persönlichen Empfehlung fragt das Formular zusätzlich **„Woher kennst du diese Person?“** ab. Das Bekanntheitsverhältnis und die empfehlende Person werden in der Gästeanfrage gespeichert und bei der Freigabe angezeigt; die Angabe bleibt auch nach Ablauf/Bereinigung des Empfehlungslinks nachvollziehbar. Sie erscheint nicht öffentlich. Die Angaben sind im Datenschutzexport enthalten.
 
@@ -38,16 +46,18 @@ Bei einer persönlichen Empfehlung fragt das Formular zusätzlich **„Woher ken
 
 Im geschützten Modus sehen nur freigegebene, angemeldete Gäste sowie Website-Administratoren/Shop-Verwalter:
 
-- alle Konzertdetails einschließlich vergangener Abende, Ort, Datum, Konzertbilder und Galerien;
+- zukünftige Konzertdetails mit Ort, Datum, Konzertbildern und Galerien (veröffentlichte vergangene Konzerte und ihre zugeordneten Medien sind öffentlich);
 - Beiträge/Stories und Gästestimmen, damit Rückblicke keine Orts- oder Veranstaltungsdetails verraten;
 - Ticketshop, Produkte, Warenkorb, Kasse, WooCommerce-Kontoseiten/Bestellansichten, Wartelistenanmeldung und Kalenderdownloads;
 - entsprechende WordPress-REST-Abfragen, Suchergebnisse, Feeds, oEmbed und WooCommerce-Store-API-Anfragen.
 
-Die Startseite zeigt Gästen einen Zugangshinweis sowie freigegebene allgemeine Text-/Über-uns-/FAQ-Bereiche und das Anfrageformular. Automatische Konzert-, Story-, Gutschein- und Ticketbereiche sind ausgeblendet. Öffentliche Plugin-Bildausgaben verwenden die mitgelieferte Bühnenillustration. Normale **Seiten** bleiben öffentlich: dort nur ausdrücklich öffentliche Inhalte pflegen. Eingebettete externe Videos, fremde Plugins und eigene HTML-Links benötigen eine gesonderte Prüfung.
+Die Startseite zeigt Gästen einen Zugangshinweis sowie freigegebene allgemeine Text-/Über-uns-/FAQ-Bereiche und das Anfrageformular. Künftige Konzerte, Stories ohne sichere Zuordnung, Gutschein- und Ticketbereiche sind ausgeblendet. Vergangene Konzerte können als Highlight und Rückblicke erscheinen. Nicht freigegebene Bilder verwenden eine Bühnenillustration als Ersatz. Normale **Seiten** bleiben öffentlich: dort nur ausdrücklich öffentliche Inhalte pflegen. Eingebettete externe Videos, fremde Plugins und eigene HTML-Links benötigen eine gesonderte Prüfung.
 
 Der Kauf erfordert Anmeldung und Freigabe. Als Rechnungs-E-Mail muss die freigeschaltete Konto-Adresse verwendet werden, damit Buchungsinformationen nicht an beliebige Dritte gesendet werden. Mehrere Konzerte können weiterhin gemeinsam im Warenkorb gekauft werden. Zahlungsrückmeldungen von PayPal werden durch diese Seitensperre nicht blockiert.
 
 ## Nginx: hochgeladene Dateien schützen
+
+Für deine bestätigte **Blog-ID 8** gibt es eine [direkt passende Anleitung mit vollständigen Befehlen](NGINX-ROMMELFANGEN.md).
 
 **Dieser Schritt ist zwingend, wenn Uploads vertrauliche Informationen enthalten.** WordPress allein kann direkte Dateien unter `/wp-content/uploads/…` nicht sperren. Das gilt auch für Vorschaubilder, PDFs, Videos und auf anderen Domains erreichbare Kopien. Bereits öffentlich heruntergeladene Dateien lassen sich nachträglich nicht zurückholen.
 
@@ -95,20 +105,22 @@ location ^~ /wp-content/uploads/sites/ID/ {
 
 location = /_rl_member_auth {
     internal;
+    auth_request off;
     include fastcgi_params;
     fastcgi_pass unix:/run/php/php8.4-fpm.sock;
     fastcgi_pass_request_body off;
     fastcgi_cache off;
     fastcgi_intercept_errors off;
     fastcgi_param CONTENT_LENGTH "";
-    fastcgi_param SCRIPT_FILENAME /var/www/html/index.php;
-    fastcgi_param SCRIPT_NAME /index.php;
+    fastcgi_param SCRIPT_FILENAME /var/www/html/wp-content/plugins/wohnzimmerkonzerte/includes/media-authorize.php;
+    fastcgi_param SCRIPT_NAME /wp-content/plugins/wohnzimmerkonzerte/includes/media-authorize.php;
     fastcgi_param REQUEST_URI /?rl_media_auth=1;
     fastcgi_param QUERY_STRING rl_media_auth=1;
     fastcgi_param HTTP_HOST rommelfangen.de;
     fastcgi_param SERVER_NAME rommelfangen.de;
     fastcgi_param HTTPS on;
     fastcgi_param HTTP_COOKIE $http_cookie;
+    fastcgi_param HTTP_X_RL_MEDIA_URI $request_uri;
 }
 ```
 
@@ -120,7 +132,7 @@ Vorher Nginx-Konfiguration sichern, dann prüfen und laden:
 nginx -t && systemctl reload nginx
 ```
 
-Die WordPress-PHP-Endpunkte müssen weiterhin erreichbar sein; `/_rl_member_auth` selbst darf nur intern aufgerufen werden. Der WordPress-Endpunkt `?rl_media_auth=1` antwortet ohne freigeschaltete Sitzung mit **401**, mit Sitzung **204**. Er gibt keine personenbezogenen Daten zurück. Fällt WordPress oder das Plugin aus, muss die Upload-Auslieferung gesperrt bleiben.
+Der dedizierte PHP-Einstieg verweigert den Zugriff auch dann, wenn das Plugin deaktiviert ist. Die WordPress-PHP-Endpunkte müssen weiterhin erreichbar sein; `/_rl_member_auth` selbst darf nur intern aufgerufen werden. Der WordPress-Endpunkt `?rl_media_auth=1` antwortet für geschützte Dateien ohne freigeschaltete Sitzung mit **401**, mit Sitzung **204**; für gezielt freigegebene öffentliche Medien ist **204** auch ohne Anmeldung erlaubt. Er gibt keine personenbezogenen Daten zurück. Fällt WordPress oder das Plugin aus, muss die Upload-Auslieferung gesperrt bleiben.
 
 ### 3. Cache, alternative URLs und bestehende Veröffentlichungen
 
@@ -134,9 +146,9 @@ Die WordPress-PHP-Endpunkte müssen weiterhin erreichbar sein; `/_rl_member_auth
 
 Mit einem privaten Browserfenster ohne Anmeldung prüfen:
 
-1. Startseite zeigt allgemeine Texte und Zugangshinweis, keine Künstlernamen, Termine oder Ortsdetails. Normale Seiten gezielt prüfen.
+1. Startseite zeigt allgemeine Texte und Zugangshinweis, keine zukünftigen Künstlernamen, Termine oder Ortsdetails; vergangene Konzerte und ihre Bilder sind öffentlich. Normale Seiten gezielt prüfen.
 2. Direkter Konzertlink, Produktlink, Shop, Warenkorb und Kalenderlink zeigen keine Details. `/wp-json/wp/v2/rl_concert`, `/wp-json/wp/v2/media`, `/wp-json/wp/v2/search?search=…` sowie `/wp-json/wc/store/v1/products` und `/wp-json/wc/store/v1/cart` liefern keine privaten Daten.
-3. Eine vollständige Bild-/PDF-/Video-URL direkt aufrufen: Zugriff ohne Anmeldung verweigert, auch auf anderen Domains und mit angehängten Parametern. Nach Anmeldung derselbe Link erreichbar; nach Sperrung erneut verweigert. Browsercache zuvor leeren.
+3. Eine vollständige Bild-/PDF-/Video-URL direkt aufrufen: Zugriff auf zukünftige/geschützte Medien ohne Anmeldung verweigert, auch auf anderen Domains und mit angehängten Parametern. Öffentliches Logo und Rückblickbilder dagegen auch ohne Anmeldung abrufbar. Nach Anmeldung derselbe Link erreichbar; nach Sperrung erneut verweigert. Browsercache zuvor leeren.
 4. Ein normales bestehendes WordPress-Konto ohne Freigabe erhält ebenfalls keine Informationen.
 5. Eigene Testperson anfragen, E-Mail bestätigen und manuell freigeben: vorher kein Zugang, nach Passwortsetzung Zugang. Auf einer anderen Multisite-Unterwebsite entsteht dadurch keine Freigabe.
 6. Empfehlung nur für passende Adresse verwenden, zweiten Aufruf und abgelaufenen Link prüfen. Ohne aktivierte Automatik bleibt die Anfrage offen.

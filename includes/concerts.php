@@ -31,7 +31,6 @@ function rl_timestamp(string $value): int {
     return $date && $date->format('Y-m-d\TH:i') === $value ? $date->getTimestamp() : 0;
 }
 function rl_events(): array {
-    if (!rl_access_read_allowed()) return [];
     $posts = get_posts(['post_type' => 'rl_concert', 'numberposts' => -1, 'post_status' => 'publish']);
     return array_map(static fn($p) => [
         'id' => $p->ID, 'start' => rl_timestamp((string)get_post_meta($p->ID, 'rl_start', true)),

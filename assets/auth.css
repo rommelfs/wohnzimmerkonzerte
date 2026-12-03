@@ -1,0 +1,27 @@
+/* Native security and password controls, presented as part of the concert website. */
+body.login.rl-auth-view{height:auto;min-height:100vh;background:var(--bg);color:var(--ink);font:1rem/1.7 system-ui,sans-serif}
+.rl-auth-view .site-header{padding-block:2rem}
+.rl-auth-shell{width:min(100% - 2.5rem,38rem);margin:clamp(2rem,7vw,5rem) auto}
+.rl-auth-intro h1{font-family:var(--heading-font);font-size:clamp(2rem,5vw,3.8rem);line-height:1.1;margin:.6rem 0 1.4rem}
+.rl-auth-intro>p:last-child{color:var(--muted)}
+.rl-auth-view #login{width:100%;padding:0;margin:2rem 0}
+.rl-auth-view .wp-login-logo,.rl-auth-shell>.screen-reader-text{display:none}
+.rl-auth-view #login form{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);box-shadow:none;padding:clamp(1.2rem,4vw,2rem);margin:1rem 0}
+.rl-auth-view #login label{color:var(--ink);font-size:1rem}
+.rl-auth-view #login .input,.rl-auth-view #login input[type=text],.rl-auth-view #login input[type=password]{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);font:inherit;padding:.8rem;margin-block:.5rem 1.2rem;max-width:100%}
+.rl-auth-view #login .input:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.rl-auth-view #login .button-primary{background:var(--accent);border:0;border-radius:var(--radius);color:var(--bg);font-size:1rem;font-weight:700;min-height:3rem;padding:.7rem 1.3rem;box-shadow:none;text-shadow:none}
+.rl-auth-view #login .button-secondary{background:var(--bg);color:var(--ink);border-color:var(--line);box-shadow:none}
+.rl-auth-view #login .wp-hide-pw{color:var(--muted);height:3.3rem;margin-top:.4rem}
+.rl-auth-view #login #nav,.rl-auth-view #login #backtoblog{padding:0;margin:1.2rem 0}
+.rl-auth-view #login a{color:var(--ink)}
+.rl-auth-view #login a:hover{color:var(--accent)}
+.rl-auth-view #login .message,.rl-auth-view #login #login_error,.rl-auth-view #login .success{background:var(--surface);color:var(--ink);border-left-color:var(--accent);box-shadow:none;border-radius:var(--radius);padding:1rem}
+.rl-auth-view #login #login_error{border-left-color:#e77b76}
+.rl-auth-view #login .submit{margin-top:1rem}
+.rl-auth-view .privacy-policy-page-link{color:var(--muted);margin:1.2rem 0}
+.rl-auth-view .site-footer{margin-top:4rem}
+@media(max-width:500px){.rl-auth-view #login .button-primary{float:none;width:100%;margin-top:1rem}.rl-auth-view #login form .forgetmenot{float:none}.rl-auth-view .site-header{flex-wrap:wrap}}
+.rl-auth-view #pass-strength-result{color:#151918}
+.rl-auth-hint{clear:both;color:var(--muted);font-size:.9rem;padding-block:.5rem}
+.rl-auth-view #login button.button:not(.button-primary):not(.wp-hide-pw){background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);padding:.7rem 1rem;box-shadow:none;text-shadow:none}
