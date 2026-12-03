@@ -93,6 +93,7 @@ add_action('admin_init',static function () {
 function rl_mail_registration_form(): void {
     $options=rl_mail_registration_options();
     settings_errors('rl_mail_registration');
+    if (rl_access_enabled()) echo '<p>Bei einer bestätigten Gästeanmeldung erhältst du eine Nachricht – auch bei automatischer Freigabe durch Empfehlung. Empfängeradresse und Aktivierung gelten für diesen gemeinsamen Gästekreis. Der Versandstatus steht bei der Anfrage als „Admin-Mail“.</p>';
     echo '<details><summary><strong>Admin-Benachrichtigung bei neuen Anmeldungen</strong></summary><p>Nach jeder neu bestätigten Anmeldung wird einmalig eine Nachricht an diese Adresse übergeben. Offene Anmeldungen und nachträgliche Änderungen des Themenumfangs lösen keine solche Mail aus. Das Update verschickt keine rückwirkenden Benachrichtigungen.</p><form method="post" action="options.php">';
     settings_fields('rl_mail_registration');
     echo '<p><label><input type="checkbox" name="rl_mail_registration[notify_admin]" value="1" '.checked($options['notify_admin'],true,false).'> Admin nach erfolgreicher Anmeldung benachrichtigen</label></p><p><label for="rl-admin-signup-email">Empfängeradresse (leer = Website-Adminadresse)</label><br><input id="rl-admin-signup-email" type="email" class="regular-text" name="rl_mail_registration[admin_email]" value="'.esc_attr($options['admin_email']).'" placeholder="'.esc_attr(get_option('admin_email')).'"></p><p>Aktuelles Ziel: '.esc_html($options['admin_email']?:get_option('admin_email')).'</p>';

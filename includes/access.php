@@ -97,6 +97,7 @@ function rl_access_apply_locked(string $email,array $profile,int $invite,string 
     if ($has_invite && !update_post_meta($invite,'_rl_invite_status','used','open')) {
         update_post_meta($id,'_rl_member_referrer',0);update_post_meta($id,'_rl_member_invite',0);
     }
+    delete_post_meta($id,'_rl_member_admin_notice');delete_post_meta($id,'_rl_member_admin_notice_at');
     $url=add_query_arg(['action'=>'rl_access_verify','request'=>$id,'token'=>$token],admin_url('admin-post.php'));
     $message='Bitte bestätige deine Anmeldung für unseren persönlichen Gästekreis und die Konzertnachrichten per E-Mail. Danach wird deine Anfrage geprüft. Erst nach Freigabe erhältst du deinen persönlichen Zugang zu Konzertterminen und Ortsangaben. Es gibt keine zweite Newsletter-Anmeldung. Du kannst dich jederzeit aus dem Gästekreis abmelden; damit enden Konzertnachrichten und Gästezugang. Dieser Link gilt 48 Stunden.';
     $ok=rl_mail_send($email,'E-Mail-Adresse für den Gästekreis bestätigen','<p>'.esc_html($message).'</p><p><a href="'.esc_url($url).'">E-Mail-Adresse bestätigen</a></p>',$message."\n".$url);
@@ -109,12 +110,7 @@ function rl_access_verify(int $id,string $token): bool {
     delete_post_meta($id,'_rl_member_hash');update_post_meta($id,'_rl_member_verified',time());
     $referrer=(int)get_post_meta($id,'_rl_member_referrer',true);
     if (rl_access_options()['auto_referral'] && $referrer && rl_access_user_allowed($referrer)) rl_access_approve($id,0,true);
-    $admin=(string)get_option('admin_email');
-    if (is_email($admin) && get_post_meta($id,'_rl_member_status',true)==='pending') {
-        $url=admin_url('edit.php?post_type=rl_concert&page=rl-access');
-        $text='Eine bestätigte Anfrage für deinen Gästekreis wartet auf deine Freigabe: '.get_post_meta($id,'_rl_member_email',true);
-        rl_mail_send($admin,'Neue Anfrage für deinen Gästekreis','<p>'.esc_html($text).'</p><p><a href="'.esc_url($url).'">Anfrage prüfen</a></p>',$text."\n".$url);
-    }
+    rl_access_admin_signup_notice($id);
     return true;
 }
 function rl_access_approve(int $request,int $actor,bool $automatic=false) {

@@ -52,7 +52,7 @@ function rl_shortcode_page(string $shortcode): bool {
 function rl_is_homepage(): bool { return rl_shortcode_page('rommelfangen_homepage'); }
 function rl_is_ticket_shop(): bool { return (string)get_query_var('rl_ticket_shop')==='1' || rl_shortcode_page('rommelfangen_tickets'); }
 function rl_is_commerce_page(): bool { return !empty(rl_site()['commerce_shell']) && function_exists('is_cart') && (is_cart() || is_checkout()); }
-function rl_is_concert_view(): bool { return rl_is_homepage() || rl_is_ticket_shop() || rl_is_commerce_page() || is_singular('rl_concert') || is_post_type_archive('rl_concert'); }
+function rl_is_concert_view(): bool { return rl_is_story_view() || rl_is_homepage() || rl_is_ticket_shop() || rl_is_commerce_page() || is_singular('rl_concert') || is_post_type_archive('rl_concert'); }
 function rl_render_home(): string {
     static $rendering=false; if ($rendering) return '';
     $rendering=true;ob_start();
@@ -67,6 +67,8 @@ add_filter('template_include',function ($template) {
     if ((string)get_query_var('rl_ticket_shop')==='1') return RL_PLUGIN_DIR.'templates/ticket-page.php';
     if (rl_is_commerce_page()) return RL_PLUGIN_DIR.'templates/commerce-page.php';
     if (rl_is_homepage() || rl_shortcode_page('rommelfangen_tickets')) return RL_PLUGIN_DIR.'templates/page.php';
+    if (rl_is_story_view() && is_singular('post')) return RL_PLUGIN_DIR.'templates/single-story.php';
+    if (rl_is_story_view()) return RL_PLUGIN_DIR.'templates/archive-stories.php';
     if (is_singular('rl_concert')) return RL_PLUGIN_DIR.'templates/single-concert.php';
     if (is_post_type_archive('rl_concert')) return RL_PLUGIN_DIR.'templates/archive-concerts.php';
     return $template;
@@ -118,7 +120,7 @@ add_filter('document_title_parts',function ($parts) {
 
 add_filter('woocommerce_enable_order_notes_field', static fn($enabled)=>function_exists('WC') && WC()->cart && !WC()->cart->needs_shipping() ? false : $enabled);
 function rl_section_visible(array $section): bool {
-    if (!rl_access_can_view() && in_array($section['type'],['upcoming','stories','testimonials','tickets','gift'],true)) return false;
+    if (!rl_access_can_view() && in_array($section['type'],['upcoming','testimonials','tickets','gift'],true)) return false;
     if (empty($section['enabled'])) return false;
     if (empty($section['hide_empty'] ?? true)) return true;
     return match ($section['type']) {

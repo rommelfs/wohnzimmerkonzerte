@@ -8,7 +8,7 @@ function rl_access_protected(int $id): bool {
 }
 function rl_access_is_portal(): bool { return !empty($GLOBALS['rl_access_portal_route']) || isset($_GET['rl_members']) || rl_shortcode_page('rommelfangen_access'); }
 function rl_access_denied_route(): bool {
-    return !rl_access_can_view() && (!empty($GLOBALS['rl_access_denied_route']) || rl_is_ticket_shop() || is_post_type_archive(['product','post'])
+    return !rl_access_can_view() && (!empty($GLOBALS['rl_access_denied_route']) || rl_is_ticket_shop() || is_post_type_archive(['product'])
         || is_search() || is_tax() || is_category() || is_tag() || is_author()
         || (function_exists('is_woocommerce') && (is_woocommerce() || is_cart() || is_checkout() || is_account_page())));
 }
@@ -22,7 +22,7 @@ add_action('pre_get_posts',static function ($query) {
     if (rl_access_read_allowed()) return;
     if ($query->is_main_query()) {
         $types=(array)$query->get('post_type');$id=(int)($query->get('p') ?: $query->get('attachment_id'));
-        if (($id && rl_access_protected($id)) || (!$id && array_intersect($types,['product','product_variation','post','rl_testimonial']))) $GLOBALS['rl_access_denied_route']=true;
+        if (($id && rl_access_protected($id)) || (!$id && array_intersect($types,['product','product_variation','rl_testimonial']))) $GLOBALS['rl_access_denied_route']=true;
         $slug=$query->get('name') ?: $query->get('attachment');
         if ($slug) {
             global $wpdb;
@@ -51,7 +51,7 @@ add_filter('the_content',static function ($text) { return !rl_access_read_allowe
 add_filter('get_the_terms',static function ($terms,$id) { return !rl_access_read_allowed() && rl_access_protected((int)$id)?false:$terms; },PHP_INT_MAX,2);
 add_filter('rest_pre_dispatch',static function ($result,$server,$request) {
     if (rl_access_can_view()) return $result;
-    if (preg_match('~^/wp/v2/(rl_concert|media)(?:/(\d+))?/?$~',$request->get_route(),$match)) {
+    if (preg_match('~^/wp/v2/(rl_concert|posts|media)(?:/(\d+))?/?$~',$request->get_route(),$match)) {
         if (empty($match[2]) || !rl_access_protected((int)$match[2])) return $result;
     }
     // Media/search/oEmbed and the Store API can return images, dates and product titles.
