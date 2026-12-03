@@ -90,6 +90,7 @@ location ^~ /wp-content/uploads/sites/ID/ {
     types {
         image/jpeg jpg jpeg;
         image/png png;
+        image/svg+xml svg;
         image/gif gif;
         image/webp webp;
         image/avif avif;
@@ -124,7 +125,7 @@ location = /_rl_member_auth {
 }
 ```
 
-Das Beispiel erlaubt als eingebettete Inhalte nur die aufgeführten Bild-/Audio-/Video-/PDF-Endungen. Weitere benötigte Formate ausdrücklich ergänzen; ausführbare Uploads weiterhin niemals an PHP weiterreichen. SVG/HTML werden bewusst nicht als aktive Dokumente ausgeliefert. Den Autorisierungsblock in einer gemeinsamen Include-Datei zu halten vermeidet Unterschiede zwischen Domains. Bei einem vorhandenen FPM-Rollback den Socket auch hier anpassen.
+Das Beispiel erlaubt als eingebettete Inhalte nur die aufgeführten Bild-/Audio-/Video-/PDF-Endungen. Weitere benötigte Formate ausdrücklich ergänzen; ausführbare Uploads weiterhin niemals an PHP weiterreichen. HTML-Dateien werden nicht als aktive Dokumente ausgeliefert; SVG-Logos nur aus vertrauenswürdigen Quellen verwenden. Den Autorisierungsblock in einer gemeinsamen Include-Datei zu halten vermeidet Unterschiede zwischen Domains. Bei einem vorhandenen FPM-Rollback den Socket auch hier anpassen.
 
 Vorher Nginx-Konfiguration sichern, dann prüfen und laden:
 

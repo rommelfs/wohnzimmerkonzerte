@@ -32,3 +32,5 @@ add_action('login_footer',static function () {
 });
 add_filter('login_title',static fn($full,$title)=>rl_access_enabled()?esc_html($title.' · '.rl_site()['brand']):$full,10,2);
 add_action('login_form',static function () { if (rl_access_enabled()) echo '<p class="rl-auth-hint">Melde dich mit der E-Mail-Adresse deines freigeschalteten Gästezugangs an.</p>'; });
+add_filter('register',static fn($link)=>rl_access_enabled()?'<a href="'.esc_url(rl_access_url()).'">Zugang anfragen</a>':$link);
+add_action('login_form_register',static function () { if (rl_access_enabled()) { wp_safe_redirect(rl_access_url());exit; } });

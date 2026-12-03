@@ -31,6 +31,7 @@ location ^~ /wp-content/uploads/sites/8/ {
     types {
         image/jpeg jpg jpeg;
         image/png png;
+        image/svg+xml svg;
         image/gif gif;
         image/webp webp;
         image/avif avif;

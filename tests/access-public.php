@@ -22,6 +22,7 @@ try {
     $list=rest_do_request('/wp/v2/rl_concert');$json=wp_json_encode($list->get_data());rl_public_expect(str_contains($json,'Public past artist') && !str_contains($json,'Secret future artist'),'REST collections do not disclose future concerts');
     update_post_meta($future,'rl_start',wp_date('Y-m-d\TH:i',time()-HOUR_IN_SECONDS));rl_public_expect(!rl_access_protected($future) && !rl_access_protected($private),'Event changes invalidate visibility and media classification immediately');
     do_action('login_enqueue_scripts');rl_public_expect(wp_style_is('rl-auth','enqueued') && wp_style_is('rl-auth-site','enqueued'),'All native login/password screens load the concert design');
+    rl_public_expect(str_contains(apply_filters('register','native-registration'),rl_access_url()),'Login registration links use the shared guest application');
     $classes=apply_filters('login_body_class',[],'lostpassword');rl_public_expect(in_array('rl-auth-view',$classes,true) && in_array('rl-concert-view',$classes,true),'Password recovery uses website colors and layout');
 } finally {
     foreach ($posts as $id) wp_delete_post($id,true);wp_set_current_user($original);update_option('rl_access',$old);$old_site===null?delete_option('rl_site'):update_option('rl_site',$old_site);
