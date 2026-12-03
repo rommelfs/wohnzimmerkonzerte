@@ -14,11 +14,11 @@ args = parser.parse_args()
 repository = Path(__file__).resolve().parent.parent
 base = ['php', str(Path(args.wp_cli).resolve()), '--path=' + str(Path(args.wordpress).resolve()), '--require=' + str(repository / 'tests/no-mail.php')]
 
-def wp(*command, url=None, diagnostic=False):
+def wp(*command, url=None):
     result = subprocess.run(base + ['--url=' + (url or args.network_url)] + list(command), capture_output=True, text=True)
     if result.returncode:
         raise RuntimeError('WP-CLI command failed: ' + ' '.join(command[:3]) + '\n' + '\n'.join(line for line in (result.stdout + result.stderr).splitlines() if 'Deprecated:' not in line))
-    return '\n'.join(line for line in (result.stdout + (result.stderr if diagnostic else '')).splitlines() if line.strip() and 'Deprecated:' not in line)
+    return '\n'.join(line for line in result.stdout.splitlines() if line.strip() and 'Deprecated:' not in line)
 
 def check(code, label, url):
     wp('eval', 'if (!(' + code + ')) { WP_CLI::error(' + json.dumps(label) + '); }', url=url)
@@ -49,8 +49,7 @@ try:
     a = mapped
     wp('option', 'update', 'permalink_structure', '/%postname%/', url=a)
     wp('plugin', 'activate', 'woocommerce', url=a)
-    print(wp('plugin', 'activate', 'wohnzimmerkonzerte', url=a, diagnostic=True), flush=True)
-    print(wp('eval', "echo wp_json_encode(['site'=>get_current_blog_id(),'plugins'=>get_option('active_plugins'),'theme'=>get_stylesheet()]);", url=a), flush=True)
+    print(wp('plugin', 'activate', 'wohnzimmerkonzerte', url=a), flush=True)
     check("function_exists('rl_events') && shortcode_exists('rommelfangen_homepage')", 'Plugin active on mapped concert website', a)
     check("!function_exists('rl_events') && !shortcode_exists('rommelfangen_homepage')", 'Unrelated website has no concert hooks', b)
     check("get_option('rl_settings', null) === null", 'Unrelated website settings are untouched', b)
