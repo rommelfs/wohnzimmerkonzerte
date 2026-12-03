@@ -60,7 +60,9 @@ Beide `location`-Blöcke in die zuständigen HTTPS-`server`-Blöcke aufnehmen. `
 # Beispiel: ID durch echte Blog-ID ersetzen; ggf. Legacy-Pfade ebenfalls absichern.
 location ^~ /wp-content/uploads/sites/ID/ {
     root /var/www/html;
+    satisfy all;
     auth_request /_rl_member_auth;
+    expires off;
     add_header Cache-Control "private, no-store" always;
     add_header X-Content-Type-Options nosniff always;
     # Uploads ausschließlich als Daten ausliefern, niemals als PHP ausführen.
@@ -86,6 +88,7 @@ location = /_rl_member_auth {
     fastcgi_pass unix:/run/php/php8.4-fpm.sock;
     fastcgi_pass_request_body off;
     fastcgi_cache off;
+    fastcgi_intercept_errors off;
     fastcgi_param CONTENT_LENGTH "";
     fastcgi_param SCRIPT_FILENAME /var/www/html/index.php;
     fastcgi_param SCRIPT_NAME /index.php;
