@@ -1,8 +1,25 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
+/** A network activation must not unexpectedly lock unrelated blogs or stores. */
+function rl_access_default_enabled(): bool {
+    $network=(array)get_site_option('active_sitewide_plugins',[]);
+    if (!is_multisite() || !isset($network[plugin_basename(RL_PLUGIN_FILE)])) return true;
+    $site=get_current_blog_id();
+    if (isset($GLOBALS['rl_access_default_cache'][$site])) return $GLOBALS['rl_access_default_cache'][$site];
+    global $wpdb;
+    $configured=(array)get_option('rl_site',[]);
+    $has_content=(bool)$wpdb->get_var("SELECT ID FROM $wpdb->posts WHERE post_type='rl_concert' OR (post_type='page' AND (post_content LIKE '%[rommelfangen_homepage%' OR post_content LIKE '%[rommelfangen_tickets%')) LIMIT 1");
+    return $GLOBALS['rl_access_default_cache'][$site]=($has_content || !empty($configured['home_page_id']) || !empty($configured['shop_page_id']));
+}
+function rl_access_seed_options(): void {
+    if (get_option('rl_access',null)===null && rl_access_default_enabled()) add_option('rl_access',['enabled'=>true],'',false);
+}
+add_action('init','rl_access_seed_options',1);
+add_action('save_post',static function () { unset($GLOBALS['rl_access_default_cache'][get_current_blog_id()]);rl_access_seed_options(); });
+add_action('updated_option',static function ($name) { if ($name==='rl_site') unset($GLOBALS['rl_access_default_cache'][get_current_blog_id()]); });
 function rl_access_options(): array {
-    return array_replace(['enabled'=>true,'auto_referral'=>false,'public_message'=>'Informationen zu unseren privaten Konzertabenden stehen nur persönlich freigeschalteten Gästen zur Verfügung.','review_notice'=>'Deine Anfrage wird persönlich geprüft. Eine Empfehlung allein ist noch keine Freigabe.'],(array)get_option('rl_access',[]));
+    return array_replace(['enabled'=>rl_access_default_enabled(),'auto_referral'=>false,'public_message'=>'Informationen zu unseren privaten Konzertabenden stehen nur persönlich freigeschalteten Gästen zur Verfügung.','review_notice'=>'Deine Anfrage wird persönlich geprüft. Eine Empfehlung allein ist noch keine Freigabe.'],(array)get_option('rl_access',[]));
 }
 function rl_access_enabled(): bool { return (bool)rl_access_options()['enabled']; }
 function rl_access_key(): string { global $wpdb; return $wpdb->get_blog_prefix(get_current_blog_id()).'rl_member_state'; }

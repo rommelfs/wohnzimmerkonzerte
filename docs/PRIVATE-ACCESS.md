@@ -1,6 +1,6 @@
 # Halböffentliche Website und persönlicher Gästekreis (ab 2.0)
 
-Der geschützte Modus ist nach dem Update **standardmäßig eingeschaltet**. Diese Funktion beschränkt den Zugang technisch. Ob Veranstaltungen rechtlich privat sind, folgt daraus nicht automatisch; das tatsächliche Einladungs- und Veranstaltungskonzept muss dazu passen.
+Der geschützte Modus ist auf einer Konzertwebsite nach dem Update **standardmäßig eingeschaltet**. Bei einer Netzwerkaktivierung bleiben unbeteiligte Blogs ohne Konzertinhalte/-Startseite und ohne eigene Zugangseinstellung öffentlich; ihre vorhandenen Beiträge und Shops werden nicht automatisch gesperrt. Auf einer einzeln aktivierten Website gilt der Schutz sofort. Diese Funktion beschränkt den Zugang technisch. Ob Veranstaltungen rechtlich privat sind, folgt daraus nicht automatisch; das tatsächliche Einladungs- und Veranstaltungskonzept muss dazu passen.
 
 ## Einrichtung nach `git pull`
 

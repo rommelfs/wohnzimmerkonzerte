@@ -49,7 +49,8 @@ try:
     a = mapped
     wp('option', 'update', 'permalink_structure', '/%postname%/', url=a)
     wp('plugin', 'activate', 'woocommerce', url=a)
-    wp('plugin', 'activate', 'wohnzimmerkonzerte', url=a)
+    print(wp('plugin', 'activate', 'wohnzimmerkonzerte', url=a), flush=True)
+    print(wp('eval', "echo wp_json_encode(['site'=>get_current_blog_id(),'plugins'=>get_option('active_plugins'),'theme'=>get_stylesheet()]);", url=a), flush=True)
     check("function_exists('rl_events') && shortcode_exists('rommelfangen_homepage')", 'Plugin active on mapped concert website', a)
     check("!function_exists('rl_events') && !shortcode_exists('rommelfangen_homepage')", 'Unrelated website has no concert hooks', b)
     check("get_option('rl_settings', null) === null", 'Unrelated website settings are untouched', b)
@@ -93,6 +94,7 @@ try:
 
     wp('plugin', 'activate', 'wohnzimmerkonzerte', '--network')
     network_enabled = True
+    check("!rl_access_enabled() && !empty(get_posts(['post_type'=>'post']))", 'Network activation does not lock unrelated public blogs', b)
     check("function_exists('rl_events') && rl_events() === [] && rl_setting('instagram') === ''", 'Network activation preserves per-site isolation', b)
     check("count(rl_events()) === 1 && rl_setting('instagram') === 'https://example.test/only-a'", 'Network activation preserves concert website data', a)
     check("rl_mail_subscriber('isolation@example.test') === null && (int)$GLOBALS['wpdb']->get_var('SELECT COUNT(*) FROM ' . rl_mail_table('campaigns')) === 0", 'Notification recipients and campaigns are isolated per website', b)
