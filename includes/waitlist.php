@@ -5,13 +5,14 @@ function rl_waitlist_records(string $email): array { return get_posts(['post_typ
 function rl_waitlist_token(int $id): string { return hash_hmac('sha256','wait:'.get_current_blog_id().':'.$id,wp_salt('auth')); }
 function rl_waitlist_url(int $id,string $mode,string $token): string { return add_query_arg(['action'=>'rl_waitlist_link','entry'=>$id,'mode'=>$mode,'token'=>$token],admin_url('admin-post.php')); }
 function rl_waitlist_form(int $event): string {
+    if (!rl_access_can_view()) return '';
     $p=rl_ticket_product($event);
     if (!rl_mail_concert_eligible($event) || !$p || $p->is_in_stock()) return '';
     $id=wp_unique_id('rl-wait-');
     return '<form class="rl-waitlist" method="post" action="'.esc_url(admin_url('admin-post.php')).'"><h3>Wieder Plätze frei?</h3><p>Einmalige Nachricht, wenn für diesen Abend wieder Tickets verfügbar sind. Keine Reservierung und keine Newsletter-Anmeldung.</p><input type="hidden" name="action" value="rl_waitlist_signup"><input type="hidden" name="concert" value="'.$event.'">'.wp_nonce_field('rl_waitlist_signup','_wpnonce',true,false).'<p><label for="'.esc_attr($id).'">E-Mail-Adresse</label><br><input id="'.esc_attr($id).'" type="email" name="email" required maxlength="254" autocomplete="email"></p><p><label><input type="checkbox" name="consent" value="1" required> Ich möchte einmalig über verfügbare Plätze für diesen Konzertabend informiert werden. Abmeldung jederzeit möglich.</label></p><button class="button">Auf die Warteliste</button></form>';
 }
 function rl_waitlist_subscribe(int $event,string $email): void {
-    $email=strtolower(trim($email));if (!is_email($email) || !rl_mail_concert_eligible($event) || !($p=rl_ticket_product($event)) || $p->is_in_stock()) return;
+    $email=strtolower(trim($email));if (!rl_access_email_allowed($email) || !is_email($email) || !rl_mail_concert_eligible($event) || !($p=rl_ticket_product($event)) || $p->is_in_stock()) return;
     $lock='rl_wait_lock_'.hash('sha256',$event.':'.$email);$old=(int)get_option($lock,0);if ($old && $old<time()-5*MINUTE_IN_SECONDS) delete_option($lock);
     if (!add_option($lock,time(),'','no')) return;
     try {
@@ -29,6 +30,7 @@ function rl_waitlist_confirm(int $id,string $token): bool {
     update_post_meta($id,'_rl_wait_status','confirmed');delete_post_meta($id,'_rl_wait_hash');update_post_meta($id,'_rl_wait_confirmed',time());return true;
 }
 function rl_waitlist_link(): void {
+    if (!rl_access_can_view() && rl_mail_input($_REQUEST,'mode')!=='unsubscribe') rl_access_response('Bitte melde dich mit deinem freigeschalteten Gästezugang an.');
     $id=absint(rl_mail_input($_REQUEST,'entry'));$mode=rl_mail_input($_REQUEST,'mode');$token=rl_mail_input($_REQUEST,'token');
     if (get_post_type($id)!=='rl_waitlist' || !in_array($mode,['confirm','unsubscribe'],true) || !preg_match('/^[a-f0-9]{64}$/D',$token)) rl_mail_page('Ungültiger Wartelistenlink.');
     if ($_SERVER['REQUEST_METHOD']==='POST') {
@@ -37,11 +39,12 @@ function rl_waitlist_link(): void {
         rl_mail_page($ok ? ($mode==='confirm' ? 'Dein Wartelisteneintrag ist bestätigt. Es werden keine Plätze reserviert.' : 'Du erhältst keinen weiteren Hinweis zu diesem Konzert.') : 'Dieser Wartelistenlink ist ungültig oder abgelaufen.');
     }
     $form='<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="rl_waitlist_link"><input type="hidden" name="entry" value="'.$id.'"><input type="hidden" name="mode" value="'.esc_attr($mode).'"><input type="hidden" name="token" value="'.esc_attr($token).'"><button class="button">'.($mode==='confirm'?'Warteliste bestätigen':'Von der Warteliste abmelden').'</button></form>';
-    rl_mail_page('Warteliste für '.get_the_title((int)get_post_meta($id,'_rl_wait_event',true)),$form);
+    rl_mail_page(rl_access_can_view() ? 'Warteliste für '.get_the_title((int)get_post_meta($id,'_rl_wait_event',true)) : 'Wartelisteneintrag verwalten',$form);
 }
 foreach (['admin_post_','admin_post_nopriv_'] as $prefix) {
     add_action($prefix.'rl_waitlist_link','rl_waitlist_link');
     add_action($prefix.'rl_waitlist_signup',static function () {
+        if (!rl_access_can_view()) rl_access_response('Bitte melde dich mit deinem freigeschalteten Gästezugang an.');
         if ($_SERVER['REQUEST_METHOD']!=='POST') rl_mail_page('Bitte verwende das Wartelistenformular.');check_admin_referer('rl_waitlist_signup');
         $key='rl_wait_rate_'.hash_hmac('sha256',(string)($_SERVER['REMOTE_ADDR']??''),wp_salt('nonce'));$count=(int)get_transient($key);
         if ($count>=120) rl_mail_page('Zu viele Anmeldungen. Bitte später erneut versuchen.');set_transient($key,$count+1,HOUR_IN_SECONDS);
@@ -56,6 +59,7 @@ function rl_waitlist_tick(): void {
         $id=$entry->ID;$event=(int)get_post_meta($id,'_rl_wait_event',true);$state=get_post_meta($id,'_rl_wait_status',true);$requested=(int)get_post_meta($id,'_rl_wait_requested',true);
         $start=rl_timestamp((string)get_post_meta($event,'rl_start',true));
         if ($state==='pending' && $requested<time()-7*DAY_IN_SECONDS || !$start || $start<time()-7*DAY_IN_SECONDS) { wp_delete_post($id,true);continue; }
+        if (!rl_access_email_allowed((string)get_post_meta($id,'_rl_wait_email',true))) continue;
         if ($state!=='confirmed' || !rl_mail_concert_eligible($event) || $start<=time()) continue;
         $product=rl_ticket_product($event);if (!$product || !$product->is_purchasable() || !$product->is_in_stock()) continue;
         if (!isset($remaining[$event])) $remaining[$event]=min(20,max(0,(int)$product->get_stock_quantity()-(function_exists('wc_get_held_stock_quantity')?(int)wc_get_held_stock_quantity($product):0)));

@@ -2,6 +2,12 @@
 
 Eigenständiges WordPress-Plugin für Wohnzimmerkonzerte, nach dem Installationsprinzip von [taka-platform](https://github.com/rommelfs/taka-platform). Das Repository wird direkt nach **`wp-content/plugins/wohnzimmerkonzerte`** geklont und dort mit **`git pull --ff-only`** aktualisiert. Es funktioniert auf einer Einzelwebsite und in WordPress Multisite.
 
+## Persönlicher Gästekreis ab 2.0
+
+**Nach dem Update standardmäßig geschützt:** Konzertdetails, Stories, Kalender und Ticketshop erfordern ein persönlich freigeschaltetes Konto. Anfragen und Empfehlungen werden unter **Konzerte → Gästekreis** verwaltet; Newsletter-Einwilligung bleibt separat. Bestehende Konten und Newsletterkontakte werden nicht automatisch freigeschaltet.
+
+**Vor Einsatz erforderlich:** [Einrichtung, Uploadschutz für Nginx und Abnahme](docs/PRIVATE-ACCESS.md). Statische Dateien und vorgelagerte Caches brauchen zusätzlich eine Serverkonfiguration. Ein Zugangsschutz allein begründet rechtlich keine private Veranstaltung.
+
 ## Funktionen
 
 - Eigene Konzertverwaltung mit Beginn, Einlass, Ortsangabe und Ticketprodukt.

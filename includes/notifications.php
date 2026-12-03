@@ -101,6 +101,7 @@ function rl_mail_subscribe(string $email, string $source, array $profile = []): 
     global $wpdb;
     $email = strtolower(trim($email));
     if (!is_email($email) || strlen($email) > 254) return;
+    if (!rl_access_email_allowed($email)) { rl_access_apply($email,$profile,0,'',true); return; }
     $table = rl_mail_table('subscribers');
     $row = rl_mail_subscriber($email);
     if ($row && (($row->status === 'confirmed' && $row->consent === rl_mail_consent()) || (int)$row->requested_at > time() - HOUR_IN_SECONDS)) return;
@@ -130,6 +131,7 @@ function rl_mail_confirm(int $id, string $token): bool {
     global $wpdb;
     if (!preg_match('/^[a-f0-9]{64}$/D', $token)) return false;
     $row=$wpdb->get_row($wpdb->prepare('SELECT * FROM '.rl_mail_table('subscribers').' WHERE id=%d',$id));
+    if (!$row || !rl_access_email_allowed($row->email)) return false;
     $ok=(bool)$wpdb->query($wpdb->prepare('UPDATE ' . rl_mail_table('subscribers') . " SET generation=generation+IF(status='pending',1,0), status='confirmed', confirmation_status='sent', confirmed_at=%d, token_hash='', reminder_token_hash='', consent=COALESCE(NULLIF(pending_consent,''),consent), pending_consent='' WHERE id=%d AND status IN ('pending','confirmed') AND ((COALESCE(NULLIF(token_created_at,0),requested_at)>=%d AND token_hash=%s) OR (reminded_at>=%d AND reminder_token_hash=%s))", time(), $id, time() - 2 * DAY_IN_SECONDS, hash('sha256', $token), time() - 2 * DAY_IN_SECONDS, hash('sha256', $token)));
     if ($ok && $row && $row->status==='pending') rl_mail_admin_signup_notice($id);
     return $ok;
@@ -177,6 +179,7 @@ add_action('admin_post_rl_mail_link', 'rl_mail_link');
 add_action('admin_post_nopriv_rl_mail_link', 'rl_mail_link');
 
 function rl_mail_signup_form(): string {
+    if (!rl_access_can_view()) return rl_access_request_form();
     $user = wp_get_current_user();
     $email = $user->exists() ? $user->user_email : '';
     $id = wp_unique_id('rl-mail-');
@@ -192,6 +195,7 @@ function rl_mail_signup_form(): string {
 }
 add_shortcode('rommelfangen_notifications', 'rl_mail_signup_form');
 function rl_mail_signup(): void {
+    if (!rl_access_can_view()) rl_access_response('Bitte verwende das Formular für den persönlichen Gästezugang. Eine Newsletter-Anmeldung allein schaltet keine Konzertinformationen frei.');
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !wp_verify_nonce(sanitize_text_field(rl_mail_input($_POST, 'rl_mail_nonce')), 'rl_mail_signup')) rl_mail_page('Bitte lade das Anmeldeformular neu und versuche es erneut.');
     if (($_POST['consent'] ?? '') === '1') {
         // Store only a salted hash for a short-lived per-IP abuse limit, never the IP itself.
@@ -271,10 +275,20 @@ function rl_mail_queue(int $id, ?array $content = null, string $request_key = ''
     $campaign = (int)$wpdb->insert_id;
     if (in_array($audience,['subscribers','subscribers_updates'],true)) {
         $scope=$audience==='subscribers_updates' ? $wpdb->prepare(' AND consent=%s',rl_mail_consent()) : '';
+        if (rl_access_enabled()) {
+            $count=0;
+            foreach ($wpdb->get_results("SELECT id,email,generation FROM $subscribers WHERE status='confirmed'".$scope) as $subscriber) {
+                if (!rl_access_email_allowed($subscriber->email)) continue;
+                if (!$wpdb->insert($deliveries,['campaign_id'=>$campaign,'subscriber_id'=>$subscriber->id,'generation'=>$subscriber->generation,'recipient_key'=>'subscriber:'.$subscriber->id])) { $count=false;break; }
+                $count++;
+            }
+        } else {
         $count = $wpdb->query($wpdb->prepare("INSERT INTO $deliveries (campaign_id, subscriber_id, generation, recipient_key) SELECT %d, id, generation, CONCAT('subscriber:',id) FROM $subscribers WHERE status='confirmed'", $campaign).$scope);
+        }
     } else {
         $count=0;
         foreach (rl_booking_recipients($id,$audience,$order_scope) as $contact) {
+            if (!rl_access_email_allowed($contact['email'])) continue;
             $ok=$wpdb->insert($deliveries,['campaign_id'=>$campaign,'subscriber_id'=>0,'generation'=>0,'recipient_key'=>hash('sha256',$contact['email']),'email'=>$contact['email'],'first_name'=>$contact['first_name'],'last_name'=>$contact['last_name'],'order_id'=>$contact['order_id']]);
             if (!$ok) { $count=false;break; } $count++;
         }
@@ -313,6 +327,7 @@ function rl_mail_batch(): void {
             if (!$contact || !$row->email) { $wpdb->update($d,['status'=>'skipped'],['id'=>$delivery->id]);continue; }
             $values=rl_booking_values($contact,(int)$row->concert_id);$email=$contact['email'];$row->transactional=true;
         }
+        if (!rl_access_email_allowed($email)) { $wpdb->update($d,['status'=>'skipped'],['id'=>$delivery->id]);continue; }
         $mail = rl_mail_render($row, $values);
         $ok = rl_mail_send($email, $mail['subject'], $mail['html'], $mail['text']);
         $wpdb->update($d, ['status' => $ok ? 'sent' : ((int)$row->attempts < 3 ? 'queued' : 'failed'), 'touched_at' => time()], ['id' => $row->id]);

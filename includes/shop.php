@@ -17,6 +17,7 @@ function rl_shop_selection(array $events, int $requested=0): ?array {
     return $events[0] ?? null;
 }
 function rl_render_shop(): string {
+    if (!rl_access_can_view()) return rl_access_portal();
     static $rendering=false; if ($rendering) return '';
     $rendering=true; ob_start();
     try { require RL_PLUGIN_DIR.'templates/ticket-content.php'; return ob_get_clean(); }

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Rommelfangen Living Room Concerts
  * Description: Wohnzimmerkonzerte, Website-Vorlagen und WooCommerce-Ticketanbindung für einzelne Websites oder Multisite.
- * Version: 1.9.4
+ * Version: 2.0.0
  * Requires at least: 7.0
  * Requires PHP: 8.2
  * Author: rommelfs
@@ -18,7 +18,7 @@ if (function_exists('rl_events') || get_stylesheet() === 'wohnzimmer') {
     add_action('admin_notices', static function () use ($message) { echo '<div class="notice notice-error"><p>' . esc_html($message) . '</p></div>'; });
     return;
 }
-define('RL_VERSION', '1.9.4');
+define('RL_VERSION', '2.0.0');
 define('RL_REWRITE_VERSION', '1');
 define('RL_PLUGIN_FILE', __FILE__);
 define('RL_PLUGIN_DIR', __DIR__ . '/');
@@ -39,5 +39,8 @@ require_once RL_PLUGIN_DIR . 'includes/operations.php';
 require_once RL_PLUGIN_DIR . 'includes/operations-admin.php';
 require_once RL_PLUGIN_DIR . 'includes/waitlist.php';
 require_once RL_PLUGIN_DIR . 'includes/editorial.php';
+require_once RL_PLUGIN_DIR . 'includes/access.php';
+require_once RL_PLUGIN_DIR . 'includes/access-admin.php';
+require_once RL_PLUGIN_DIR . 'includes/access-guard.php';
 register_activation_hook(__FILE__, 'rl_activate');
 register_deactivation_hook(__FILE__, 'rl_deactivate');

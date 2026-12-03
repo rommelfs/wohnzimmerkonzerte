@@ -56,6 +56,9 @@ try:
 
     wp('eval', "update_option('theme_mods_wohnzimmer', ['rl_youtube'=>'https://example.test/legacy-b']);", url=b)
 
+    check("rl_access_enabled() && !rl_access_can_view()", 'Private guest access is enabled by default', a)
+    wp('eval', "update_option('rl_access',['enabled'=>false]);", url=a)
+
     event = int(wp('post', 'create', '--post_type=rl_concert', '--post_status=publish', '--post_title=Isolated concert', '--porcelain', url=a).splitlines()[-1])
     wp('eval', f"update_post_meta({event}, 'rl_start', wp_date('Y-m-d\\TH:i', time()+DAY_IN_SECONDS)); update_option('rl_settings', ['instagram'=>'https://example.test/only-a']);", url=a)
     page = int(wp('post', 'create', '--post_type=page', '--post_status=publish', '--post_title=Concert homepage', '--post_content=[rommelfangen_homepage]', '--porcelain', url=a).splitlines()[-1])
@@ -85,6 +88,7 @@ try:
     print(wp('eval-file', str(repository / 'tests/editorial.php'), url=a), flush=True)
     print(wp('eval-file', str(repository / 'tests/branding.php'), url=a), flush=True)
     print(wp('eval-file', str(repository / 'tests/registration.php'), url=a), flush=True)
+    print(wp('eval-file', str(repository / 'tests/access.php'), url=a), flush=True)
     wp('eval', "$GLOBALS['wpdb']->insert(rl_mail_table('subscribers'), ['email'=>'isolation@example.test','status'=>'confirmed','consent'=>'test']);", url=a)
 
     wp('plugin', 'activate', 'wohnzimmerkonzerte', '--network')

@@ -1,0 +1,136 @@
+# Halböffentliche Website und persönlicher Gästekreis (ab 2.0)
+
+Der geschützte Modus ist nach dem Update **standardmäßig eingeschaltet**. Diese Funktion beschränkt den Zugang technisch. Ob Veranstaltungen rechtlich privat sind, folgt daraus nicht automatisch; das tatsächliche Einladungs- und Veranstaltungskonzept muss dazu passen.
+
+## Einrichtung nach `git pull`
+
+1. Im Plugin-Verzeichnis `git pull --ff-only` ausführen. Plugin auf **rommelfangen.de** aktiv lassen. Bei einer Netzwerkaktivierung gelten die Regeln und Freigaben separat je Website; deshalb für diesen Auftritt die Aktivierung nur auf der Konzertwebsite verwenden.
+2. In deren Dashboard **Konzerte → Gästekreis** öffnen. Schutz eingeschaltet lassen. „Gültige Empfehlungen … automatisch freigeben“ bleibt zunächst ausgeschaltet. Öffentlichen Hinweis und Verfahrenshinweis anpassen.
+3. Unter `https://rommelfangen.de/?rl_members=1` den Gästezugang öffnen. Bei einer abweichenden Konzertstartseite deren URL mit `?rl_members=1` verwenden. Alternativ eine öffentliche Seite mit `[rommelfangen_access]` anlegen. Die Plugin-Navigation enthält den Gästezugang automatisch.
+4. **Vor öffentlichem Betrieb** den unten beschriebenen Uploadschutz und die Cache-Ausnahmen einrichten. Das Plugin kann diese Nginx-Einstellungen nicht selbst installieren.
+5. Mailversand mit einer eigenen Testadresse vollständig prüfen: Anfrage → E-Mail bestätigen → im Dashboard freigeben → Zugangsmail → Passwort festlegen → anmelden. `wp_mail` muss zuverlässig über euren eingerichteten Mailweg zustellen. `sent` bedeutet Übergabe an den Mailserver, nicht bestätigte Zustellung.
+6. Alle öffentlichen Seiten, Startseitentexte, Navigation, Impressum/Datenschutz und Social-Media-Vorschauen auf Konzertdaten und Ortsangaben prüfen. Das Plugin interpretiert freie Texte nicht automatisch. Caches löschen und die untenstehenden Zugriffsprüfungen durchführen.
+
+## Aufnahme und Newsletter
+
+- Jede Person verwendet ihr eigenes WordPress-Konto und Passwort. Es gibt kein gemeinsames weitergebbares Veranstaltungspasswort und keine versendeten Klartextpasswörter.
+- Eine öffentliche Anfrage schickt zunächst nur einen **48 Stunden gültigen Bestätigungslink**. Die E-Mail-Bestätigung erzeugt eine offene Anfrage; sie gewährt noch keinen Zugang.
+- Unter **Konzerte → Gästekreis → Freigabe ausstehend** siehst du Name, E-Mail, Empfehlende und Newsletterwunsch. **Freigeben** erlaubt den Zugang und verschickt die Zugangsmail. Bei neuen Konten enthält sie einen persönlichen Link zum Festlegen des Passworts. Bestehende Konten behalten ihr Passwort und ihre Rollen auf anderen Multisite-Websites.
+- Unter **Freigegeben → Zugang sperren** wird die Freigabe sofort entzogen, auch bei einer noch aktiven Anmeldung. Andere Websites und das Benutzerkonto bleiben erhalten. **Zugangslink erneut senden** versendet einen Hinweis zur Anmeldung und Passwortwiederherstellung.
+- Eine angemeldete, freigeschaltete Person kann im Gästezugang eine E-Mail-Adresse empfehlen. Der erzeugte Link wird von ihr persönlich geteilt; das System mailt die empfohlene Person nicht ungefragt an. Der Link gilt **sieben Tage**, einmalig und nur für diese Adresse. Gesperrte Personen können keine gültigen Empfehlungen mehr ausstellen; ihre noch unbenutzten Links werden ungültig.
+- Auch Empfehlungen brauchen standardmäßig deine Freigabe. Optional kann die Aufnahme nach gültiger Empfehlung **und** E-Mail-Bestätigung automatisch erfolgen. Nicht empfohlene Personen benötigen immer deine Freigabe. Den Verfahrenshinweis bei einer Änderung entsprechend anpassen.
+- Der Newsletter bleibt freiwillig und benötigt seine eigene Einwilligung und Double-Opt-in-Bestätigung. Newsletterwunsch bei einer Gästeanfrage löst die Newsletter-Bestätigung erst **nach Freigabe** aus. Ein bestehender bestätigter Newsletterkontakt oder ein bestehendes Kundenkonto wird niemals automatisch Mitglied.
+- Private Konzertmails werden nur an aktuell freigeschaltete E-Mail-Adressen übergeben. Das gilt auch für alte Verteiler und bereits vorgemerkte Mails. Abmeldung vom Newsletter sperrt den Gästezugang nicht; Sperrung verhindert weitere private Konzertmails.
+- Unbestätigte Gästeanfragen werden nach sieben Tagen bereinigt, abgelaufene Empfehlungen nach weiteren sieben Tagen. Bestätigte Anfragen bleiben zur Bearbeitung bzw. als Freigabenachweis erhalten. Datenschutzexport und -löschung sind über die WordPress-Werkzeuge integriert.
+
+## Welche Inhalte schützt das Plugin?
+
+Im geschützten Modus sehen nur freigegebene, angemeldete Gäste sowie Website-Administratoren/Shop-Verwalter:
+
+- alle Konzertdetails einschließlich vergangener Abende, Ort, Datum, Konzertbilder und Galerien;
+- Beiträge/Stories und Gästestimmen, damit Rückblicke keine Orts- oder Veranstaltungsdetails verraten;
+- Ticketshop, Produkte, Warenkorb, Kasse, WooCommerce-Kontoseiten/Bestellansichten, Wartelistenanmeldung und Kalenderdownloads;
+- entsprechende WordPress-REST-Abfragen, Suchergebnisse, Feeds, oEmbed und WooCommerce-Store-API-Anfragen.
+
+Die Startseite zeigt Gästen einen Zugangshinweis sowie freigegebene allgemeine Text-/Über-uns-/FAQ-Bereiche und das Anfrageformular. Automatische Konzert-, Story-, Gutschein- und Ticketbereiche sind ausgeblendet. Öffentliche Plugin-Bildausgaben verwenden die mitgelieferte Bühnenillustration. Normale **Seiten** bleiben öffentlich: dort nur ausdrücklich öffentliche Inhalte pflegen. Eingebettete externe Videos, fremde Plugins und eigene HTML-Links benötigen eine gesonderte Prüfung.
+
+Der Kauf erfordert Anmeldung und Freigabe. Als Rechnungs-E-Mail muss die freigeschaltete Konto-Adresse verwendet werden, damit Buchungsinformationen nicht an beliebige Dritte gesendet werden. Mehrere Konzerte können weiterhin gemeinsam im Warenkorb gekauft werden. Zahlungsrückmeldungen von PayPal werden durch diese Seitensperre nicht blockiert.
+
+## Nginx: hochgeladene Dateien schützen
+
+**Dieser Schritt ist zwingend, wenn Uploads vertrauliche Informationen enthalten.** WordPress allein kann direkte Dateien unter `/wp-content/uploads/…` nicht sperren. Das gilt auch für Vorschaubilder, PDFs, Videos und auf anderen Domains erreichbare Kopien. Bereits öffentlich heruntergeladene Dateien lassen sich nachträglich nicht zurückholen.
+
+### 1. Upload-Verzeichnis der richtigen Multisite-Website feststellen
+
+Auf deinem Server:
+
+```sh
+cd /var/www/html
+wp eval '$u=wp_upload_dir(); echo "Blog-ID: ".get_current_blog_id().PHP_EOL."Upload-Pfad: ".$u["basedir"].PHP_EOL."Upload-URL: ".$u["baseurl"].PHP_EOL;' --url=https://rommelfangen.de --allow-root
+nginx -V 2>&1 | grep -- --with-http_auth_request_module
+```
+
+Für eine Unterwebsite ist der Pfad normalerweise `/wp-content/uploads/sites/ID/`. Bei der Hauptwebsite kann es das gemeinsame `/wp-content/uploads/` sein; ältere Multisites können `/files/` bzw. `blogs.dir` verwenden. **Die tatsächliche Ausgabe verwenden.** Nicht versehentlich das gemeinsame Upload-Verzeichnis aller anderen Websites sperren. Wenn öffentliche und private Dateien dasselbe Verzeichnis verwenden, zunächst einen getrennten privaten Ablageort bzw. eine genaue Schutzregel einrichten.
+
+### 2. Beispiel für Nginx mit PHP 8.4-FPM
+
+Beide `location`-Blöcke in die zuständigen HTTPS-`server`-Blöcke aufnehmen. `ID` durch die tatsächliche numerische Blog-ID ersetzen. Root-Pfad und FPM-Socket müssen zu deiner Installation passen. Der `/sites/ID/`-Block muss **auf allen virtuellen Hosts stehen, die dasselbe Dateiverzeichnis ausliefern**; sonst könnte eine andere Domain den Zugriff umgehen. Die interne Autorisierung wird immer auf die Konzertwebsite gerichtet.
+
+```nginx
+# Beispiel: ID durch echte Blog-ID ersetzen; ggf. Legacy-Pfade ebenfalls absichern.
+location ^~ /wp-content/uploads/sites/ID/ {
+    root /var/www/html;
+    auth_request /_rl_member_auth;
+    add_header Cache-Control "private, no-store" always;
+    add_header X-Content-Type-Options nosniff always;
+    # Uploads ausschließlich als Daten ausliefern, niemals als PHP ausführen.
+    types {
+        image/jpeg jpg jpeg;
+        image/png png;
+        image/gif gif;
+        image/webp webp;
+        image/avif avif;
+        video/mp4 mp4;
+        video/webm webm;
+        audio/mpeg mp3;
+        application/pdf pdf;
+    }
+    default_type application/octet-stream;
+    add_header Content-Disposition "inline" always;
+    try_files $uri =404;
+}
+
+location = /_rl_member_auth {
+    internal;
+    include fastcgi_params;
+    fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+    fastcgi_pass_request_body off;
+    fastcgi_cache off;
+    fastcgi_param CONTENT_LENGTH "";
+    fastcgi_param SCRIPT_FILENAME /var/www/html/index.php;
+    fastcgi_param SCRIPT_NAME /index.php;
+    fastcgi_param REQUEST_URI /?rl_media_auth=1;
+    fastcgi_param QUERY_STRING rl_media_auth=1;
+    fastcgi_param HTTP_HOST rommelfangen.de;
+    fastcgi_param SERVER_NAME rommelfangen.de;
+    fastcgi_param HTTPS on;
+    fastcgi_param HTTP_COOKIE $http_cookie;
+}
+```
+
+Das Beispiel erlaubt als eingebettete Inhalte nur die aufgeführten Bild-/Audio-/Video-/PDF-Endungen. Weitere benötigte Formate ausdrücklich ergänzen; ausführbare Uploads weiterhin niemals an PHP weiterreichen. SVG/HTML werden bewusst nicht als aktive Dokumente ausgeliefert. Den Autorisierungsblock in einer gemeinsamen Include-Datei zu halten vermeidet Unterschiede zwischen Domains. Bei einem vorhandenen FPM-Rollback den Socket auch hier anpassen.
+
+Vorher Nginx-Konfiguration sichern, dann prüfen und laden:
+
+```sh
+nginx -t && systemctl reload nginx
+```
+
+Die WordPress-PHP-Endpunkte müssen weiterhin erreichbar sein; `/_rl_member_auth` selbst darf nur intern aufgerufen werden. Der WordPress-Endpunkt `?rl_media_auth=1` antwortet ohne freigeschaltete Sitzung mit **401**, mit Sitzung **204**. Er gibt keine personenbezogenen Daten zurück. Fällt WordPress oder das Plugin aus, muss die Upload-Auslieferung gesperrt bleiben.
+
+### 3. Cache, alternative URLs und bestehende Veröffentlichungen
+
+- Nginx `fastcgi_cache`/`proxy_cache`, WordPress-Seitencache und CDN für die gesamte Konzertwebsite und die privaten Upload-Pfade **deaktivieren bzw. umgehen**. `DONOTCACHEPAGE`, `Cache-Control` und `Vary: Cookie` im Plugin helfen, ersetzen aber keine vorgelagerten Regeln. Private Seiten oder Dateien dürfen nicht allein nach URL gecacht werden.
+- Alle bisherigen Seiten-, REST-, Sitemap-, Bild- und CDN-Caches leeren. SEO-Plugins mit eigenen gespeicherten XML-Sitemaps anschließend neu erzeugen; geschützte Posttypen und Taxonomien dort zusätzlich ausdrücklich ausschließen. Eigene SEO-/Such-/GraphQL-Erweiterungen sind nicht pauschal abgesichert und müssen geprüft oder deaktiviert werden.
+- Auch alternative Domains, HTTP, `www`, direkte Origin-Adressen, Bildoptimierer/WebP-/AVIF-Kopien, Offload-/S3-Buckets, `/files/`-Legacy-Weiterleitungen und Backups prüfen. Kein ungeschützter alternativer Dateipfad darf bestehen.
+- Extern eingebettete Videos oder Bilder behalten die Zugriffsregeln ihres Anbieters. Für vertrauliche Medien geschützte eigene Uploads oder einen tatsächlich privaten Videodienst verwenden.
+- Bereits veröffentlichte Suchmaschinen-Treffer, Social-Media-Vorschauen und heruntergeladene Kopien erfordern separate Bereinigung. Eine Passwortsperre löscht diese Kopien nicht.
+
+## Abnahme vor dem Einsatz
+
+Mit einem privaten Browserfenster ohne Anmeldung prüfen:
+
+1. Startseite zeigt allgemeine Texte und Zugangshinweis, keine Künstlernamen, Termine oder Ortsdetails. Normale Seiten gezielt prüfen.
+2. Direkter Konzertlink, Produktlink, Shop, Warenkorb und Kalenderlink zeigen keine Details. `/wp-json/wp/v2/rl_concert`, `/wp-json/wp/v2/media`, `/wp-json/wp/v2/search?search=…` sowie `/wp-json/wc/store/v1/products` und `/wp-json/wc/store/v1/cart` liefern keine privaten Daten.
+3. Eine vollständige Bild-/PDF-/Video-URL direkt aufrufen: Zugriff ohne Anmeldung verweigert, auch auf anderen Domains und mit angehängten Parametern. Nach Anmeldung derselbe Link erreichbar; nach Sperrung erneut verweigert. Browsercache zuvor leeren.
+4. Ein normales bestehendes WordPress-Konto ohne Freigabe erhält ebenfalls keine Informationen.
+5. Eigene Testperson anfragen, E-Mail bestätigen und manuell freigeben: vorher kein Zugang, nach Passwortsetzung Zugang. Auf einer anderen Multisite-Unterwebsite entsteht dadurch keine Freigabe.
+6. Empfehlung nur für passende Adresse verwenden, zweiten Aufruf und abgelaufenen Link prüfen. Ohne aktivierte Automatik bleibt die Anfrage offen.
+7. Newsletterkontakt ohne Mitgliedschaft bekommt keine privaten Ankündigungen. Nach Sperrung eines freigegebenen Kontakts werden auch bereits vorgemerkte Nachrichten übersprungen.
+8. Eine Testbuchung mit Konto-Adresse und mehreren Konzerten einschließlich Überweisung/PayPal prüfen; keine echten Belastungen für Tests auslösen.
+
+Die automatisierten Prüfungen in `tests/access.php` ergänzen die bestehenden Multisite-/Shoptests. Die Nginx-/CDN-Abnahme muss auf dem tatsächlichen Server erfolgen.
+
+## Rücknahme
+
+Ein Rückwechsel auf eine Plugin-Version vor 2.0 entfernt die Anwendungssperre. Daher bei einem technischen Problem die Website zunächst serverseitig auf Wartung oder einen zusätzlichen Zugangsschutz setzen. Das gezielte Ausschalten unter **Konzerte → Gästekreis** macht Konzertseiten und Shop wieder öffentlich. Weder Plugin-Deaktivierung noch ein altes Git-Checkout sind ein datenschutzneutraler Rollback. Daten und Freigaben werden beim Update nicht gelöscht.

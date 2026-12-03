@@ -171,3 +171,7 @@ Das neue Plugin verweigert die Aktivierung bei gleichzeitig laufendem alten Konz
 ## Gestaltung und Ticketshop ab Version 1.2
 
 Nach dem normalen `git pull` unter **Einstellungen → Rommelfangen Concerts** alle neuen Gestaltungsfelder und Startseitenbereiche bearbeiten. Bestehende Links und Konzertdaten bleiben erhalten. Die neue Konfiguration wird je Website gespeichert. Eine bestehende Startseite mit `[rommelfangen_homepage]` funktioniert weiter; der Ticketshop ist über den neuen Header-Link sofort erreichbar. Anleitung: [Website-Editor und Ticketshop](WEBSITE-EDITOR.md).
+
+## Geschützter Gästekreis ab Version 2.0
+
+Nach `git pull --ff-only` ist der persönliche Gästezugang standardmäßig eingeschaltet. Freigaben gelten nur für die jeweilige Website; bisherige Konten und Newsletterkontakte werden nicht automatisch aufgenommen. Vor dem Einsatz [Gästekreis einrichten, Uploads und Caches schützen](PRIVATE-ACCESS.md).

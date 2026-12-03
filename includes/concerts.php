@@ -31,6 +31,7 @@ function rl_timestamp(string $value): int {
     return $date && $date->format('Y-m-d\TH:i') === $value ? $date->getTimestamp() : 0;
 }
 function rl_events(): array {
+    if (!rl_access_read_allowed()) return [];
     $posts = get_posts(['post_type' => 'rl_concert', 'numberposts' => -1, 'post_status' => 'publish']);
     return array_map(static fn($p) => [
         'id' => $p->ID, 'start' => rl_timestamp((string)get_post_meta($p->ID, 'rl_start', true)),
@@ -106,6 +107,7 @@ add_action('init', static function () {
     update_option('rl_ticket_identity_version','1',false);
 }, 19);
 function rl_ticket_open($product): bool {
+    if (!rl_access_read_allowed()) return false;
     $events = get_posts(['post_type' => 'rl_concert', 'numberposts' => -1, 'post_status' => ['publish','draft','pending','private','future'],
         'meta_key' => 'rl_product_id', 'meta_value' => $product->get_id()]);
     $remembered = (int)get_post_meta($product->get_id(), '_rl_ticket_concert', true);

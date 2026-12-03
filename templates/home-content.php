@@ -7,6 +7,7 @@ usort($future,static fn($a,$b)=>$a['start']<=>$b['start']); usort($past,static f
 $heading_count=0;
 ?>
 <main id="main">
+<?php if (!rl_access_can_view()): ?><section class="section"><div class="wrap"><h1><?php echo esc_html(rl_site()['brand']); ?></h1><p class="lead"><?php echo esc_html(rl_access_options()['public_message']); ?></p><a class="button" href="<?php echo esc_url(rl_access_url()); ?>">Zum persönlichen Gästezugang</a></div></section><?php endif; ?>
 <?php foreach (rl_site()['sections'] as $section): if (empty($section['enabled'])) continue;
     if (!rl_section_visible($section)) continue;
     $heading=++$heading_count===1 ? 'h1' : 'h2';
