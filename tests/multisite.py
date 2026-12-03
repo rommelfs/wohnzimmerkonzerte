@@ -90,6 +90,7 @@ try:
     print(wp('eval-file', str(repository / 'tests/registration.php'), url=a), flush=True)
     print(wp('eval-file', str(repository / 'tests/access.php'), url=a), flush=True)
     print(wp('eval-file', str(repository / 'tests/access-newsletter.php'), url=a), flush=True)
+    print(wp('eval-file', str(repository / 'tests/access-mail.php'), url=a), flush=True)
     wp('eval', "$GLOBALS['wpdb']->insert(rl_mail_table('subscribers'), ['email'=>'isolation@example.test','status'=>'confirmed','consent'=>'test']);", url=a)
 
     wp('plugin', 'activate', 'wohnzimmerkonzerte', '--network')

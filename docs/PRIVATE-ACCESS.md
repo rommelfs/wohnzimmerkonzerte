@@ -24,6 +24,16 @@ Der geschützte Modus ist auf einer Konzertwebsite nach dem Update **standardmä
 - **Abmelden und sperren betreffen den gesamten Gästekreis:** Der Abmeldelink in Konzertnachrichten und im Gästeportal beendet Nachrichten und Gästezugang gemeinsam. Auch eine Sperrung im Backend stoppt den Versand und entzieht aktiven Sitzungen den Zugang. Bereits vorgemerkte private Konzertmails werden dann übersprungen. Neue Anmeldungen werden ausschließlich durch den gemeinsamen Ablauf aufgenommen. Vor Version 2.1 ausdrücklich ohne Nachrichten freigegebene Konten werden nicht nachträglich ungefragt für E-Mails angemeldet.
 - Unbestätigte Gästeanfragen werden nach sieben Tagen bereinigt, abgelaufene Empfehlungen nach weiteren sieben Tagen. Bestätigte Anfragen bleiben zur Bearbeitung bzw. als Freigabenachweis erhalten. Datenschutzexport und -löschung sind über die WordPress-Werkzeuge integriert.
 
+## Zugangsmail und Anmeldung ab Version 2.2
+
+Unter **Konzerte → Gästekreis → Zugangsmail bearbeiten** lassen sich Betreff, Button und drei Textvorlagen bearbeiten: neue Konten mit Passwortsetzung, vorhandene Konten mit bestehendem Passwort und erneuter Versand mit Passwortwiederherstellung. Die Standardtexte erläutern den privaten Veranstaltungsrahmen, persönlich bekannte und eingeladene Gäste sowie Empfehlungen. Eine Freischaltung wird ausdrücklich von der persönlichen Einladung zu einem konkreten Abend unterschieden.
+
+Die Vorlagen unterstützen `{Anrede}`, `{Vorname}`, `{Name}`, `{Email}`, `{Website}`, `{Gaestezugang}` und `{Zugangslink}`. Absätze bleiben erhalten; HTML wird entfernt. Der passende Zugangsbutton samt Textlink wird immer automatisch ergänzt. Leere Felder verwenden den Standardtext. Änderungen an den Vorlagen versenden keine Nachrichten und ändern keine bestehenden Passwörter. Die Einstellungen gelten je Multisite-Website getrennt.
+
+Neue Gäste erhalten die Rolle **Abonnent**, keine Verwaltungsrechte. Nach Anmeldung gelangen sie zur Konzertwebsite bzw. einem gültigen Frontend-Ziel wie ihrem Warenkorb. Auf der Konzertwebsite werden Dashboard und WordPress-Werkzeugleiste für normale Gäste gesperrt/ausgeblendet. Notwendige Formular- und AJAX-Endpunkte bleiben erreichbar. Bestehende Administrator-, Redaktions- und Shop-Verwaltungsrechte werden nicht entzogen. Passwortsetzung und Anmeldung verwenden weiterhin die WordPress-Anmeldeseite.
+
+Bei einer persönlichen Empfehlung fragt das Formular zusätzlich **„Woher kennst du diese Person?“** ab. Das Bekanntheitsverhältnis und die empfehlende Person werden in der Gästeanfrage gespeichert und bei der Freigabe angezeigt; die Angabe bleibt auch nach Ablauf/Bereinigung des Empfehlungslinks nachvollziehbar. Sie erscheint nicht öffentlich. Die Angaben sind im Datenschutzexport enthalten.
+
 ## Welche Inhalte schützt das Plugin?
 
 Im geschützten Modus sehen nur freigegebene, angemeldete Gäste sowie Website-Administratoren/Shop-Verwalter:

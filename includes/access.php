@@ -58,13 +58,13 @@ function rl_access_invite_valid(int $id,string $token,string $email): bool {
         && hash_equals((string)get_post_meta($id,'_rl_invite_hash',true),hash('sha256',$token));
 }
 /** An invitation is bound to an email, expiring, single-use, and issued only by an approved member. */
-function rl_access_create_invite(string $email,int $by) {
+function rl_access_create_invite(string $email,int $by,string $relationship='') {
     $email=strtolower(trim($email));
     if (!is_email($email) || strlen($email)>254 || !rl_access_user_allowed($by)) return new WP_Error('invite','Empfehlung nicht möglich.');
     $id=wp_insert_post(['post_type'=>'rl_member_invite','post_status'=>'private','post_title'=>'Persönliche Empfehlung']);
     if (!$id || is_wp_error($id)) return new WP_Error('database','Empfehlung konnte nicht angelegt werden.');
     $token=bin2hex(random_bytes(32));
-    foreach (['_rl_invite_email'=>$email,'_rl_invite_by'=>$by,'_rl_invite_hash'=>hash('sha256',$token),'_rl_invite_status'=>'open','_rl_invite_expires'=>time()+7*DAY_IN_SECONDS] as $key=>$value) update_post_meta($id,$key,$value);
+    foreach (['_rl_invite_email'=>$email,'_rl_invite_by'=>$by,'_rl_invite_relationship'=>wp_html_excerpt(sanitize_textarea_field($relationship),1000,''),'_rl_invite_hash'=>hash('sha256',$token),'_rl_invite_status'=>'open','_rl_invite_expires'=>time()+7*DAY_IN_SECONDS] as $key=>$value) update_post_meta($id,$key,$value);
     // The member personally shares the link. Creating it does not send unsolicited mail to a third party.
     return ['id'=>$id,'url'=>add_query_arg(['invite'=>$id,'invite_token'=>$token],rl_access_url())];
 }
@@ -92,7 +92,7 @@ function rl_access_apply_locked(string $email,array $profile,int $invite,string 
     $token=bin2hex(random_bytes(32));
     foreach (['_rl_member_email'=>$email,'_rl_member_name'=>sanitize_text_field((string)($profile['first_name']??'')), '_rl_member_last'=>sanitize_text_field((string)($profile['last_name']??'')),
         '_rl_member_relationship'=>wp_html_excerpt(sanitize_textarea_field((string)($profile['relationship']??'')),1000,''),'_rl_member_status'=>'unverified','_rl_member_requested'=>time(),'_rl_member_hash'=>hash('sha256',$token),'_rl_member_unified'=>$unified?'1':'0','_rl_member_newsletter'=>($unified || $newsletter)?'1':'0',
-        '_rl_member_request_consent'=>$unified?rl_access_consent():'Persönlichen Zugang angefragt; Verarbeitung der Angaben zur Prüfung dieser Anfrage akzeptiert.','_rl_member_newsletter_consent'=>($unified || $newsletter)?rl_mail_consent():'','_rl_member_referrer'=>$has_invite?(int)get_post_meta($invite,'_rl_invite_by',true):($old && !$rejoining?(int)get_post_meta($old,'_rl_member_referrer',true):0),'_rl_member_invite'=>$has_invite?$invite:($old && !$rejoining?(int)get_post_meta($old,'_rl_member_invite',true):0)] as $key=>$value) update_post_meta($id,$key,$value);
+        '_rl_member_request_consent'=>$unified?rl_access_consent():'Persönlichen Zugang angefragt; Verarbeitung der Angaben zur Prüfung dieser Anfrage akzeptiert.','_rl_member_newsletter_consent'=>($unified || $newsletter)?rl_mail_consent():'','_rl_member_referral_relationship'=>$has_invite?(string)get_post_meta($invite,'_rl_invite_relationship',true):($old && !$rejoining?(string)get_post_meta($old,'_rl_member_referral_relationship',true):''),'_rl_member_referrer'=>$has_invite?(int)get_post_meta($invite,'_rl_invite_by',true):($old && !$rejoining?(int)get_post_meta($old,'_rl_member_referrer',true):0),'_rl_member_invite'=>$has_invite?$invite:($old && !$rejoining?(int)get_post_meta($old,'_rl_member_invite',true):0)] as $key=>$value) update_post_meta($id,$key,$value);
     // Consume a recommendation atomically; it cannot endorse a second request or a different address.
     if ($has_invite && !update_post_meta($invite,'_rl_invite_status','used','open')) {
         update_post_meta($id,'_rl_member_referrer',0);update_post_meta($id,'_rl_member_invite',0);
@@ -144,9 +144,8 @@ function rl_access_approve(int $request,int $actor,bool $automatic=false) {
     if ($new) {
         $reset=get_password_reset_key($user);
         $url=is_wp_error($reset)?wp_lostpassword_url(rl_access_url()):add_query_arg(['action'=>'rp','key'=>$reset,'login'=>$user->user_login,'redirect_to'=>rl_access_url()],site_url('wp-login.php','login'));
-        $text='Du bist für unseren Gästekreis freigeschaltet. Lege über diesen persönlichen Link dein Passwort fest und melde dich danach mit deiner E-Mail-Adresse an.';
-    } else { $url=wp_login_url(rl_access_url());$text='Du bist für unseren Gästekreis freigeschaltet. Verwende dein bereits vorhandenes WordPress-Konto mit deiner E-Mail-Adresse und deinem bisherigen Passwort. Dein Passwort wurde nicht geändert.'; }
-    $ok=rl_mail_send($email,'Dein Zugang zum Gästekreis','<p>'.esc_html($text).'</p><p><a href="'.esc_url($url).'">Persönlichen Zugang öffnen</a></p>',$text."\n".$url);
+    } else { $url=wp_login_url(rl_access_url()); }
+    $ok=rl_access_send_mail($user,$url,$new?'new':'existing');
     update_post_meta($request,'_rl_member_access_mail',$ok?'sent':'failed');
     return (int)$user->ID;
 }
@@ -179,7 +178,7 @@ function rl_access_portal(): string {
     if ($invite) echo '<p><label>Persönlicher Empfehlungslink<input class="widefat" type="text" readonly value="'.esc_attr($invite).'"></label></p>';
     $subscriber=rl_mail_subscriber(wp_get_current_user()->user_email);
     if ($subscriber && $subscriber->status==='confirmed') echo '<p><a href="'.esc_url(rl_mail_url('unsubscribe',(int)$subscriber->id,rl_mail_token((int)$subscriber->id))).'">Aus dem Gästekreis abmelden</a> – beendet Konzertnachrichten und persönlichen Zugang.</p>';
-    echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="rl_access_invite">';wp_nonce_field('rl_access_invite');echo '<p><label>E-Mail-Adresse der empfohlenen Person<br><input name="email" type="email" required maxlength="254"></label></p><button class="button">Empfehlungslink erstellen</button></form></section>';
+    echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="rl_access_invite">';wp_nonce_field('rl_access_invite');echo '<p><label>E-Mail-Adresse der empfohlenen Person<br><input name="email" type="email" required maxlength="254"></label></p><p><label>Woher kennst du diese Person?<br><textarea name="relationship" rows="3" maxlength="1000" required></textarea></label><br><small>Die Angabe wird mit deiner Empfehlung gespeichert und ist für die Veranstalter sichtbar.</small></p><button class="button">Empfehlungslink erstellen</button></form></section>';
     return ob_get_clean();
 }
 add_shortcode('rommelfangen_access','rl_access_portal');
@@ -198,7 +197,8 @@ foreach (['admin_post_','admin_post_nopriv_'] as $prefix) {
 add_action('admin_post_rl_access_invite',static function () {
     if ($_SERVER['REQUEST_METHOD']!=='POST' || !rl_access_can_view() || !is_user_logged_in()) wp_die('Nicht erlaubt.','',['response'=>403]);check_admin_referer('rl_access_invite');
     if (!rl_access_rate('invite',20)) wp_die('Bitte später erneut versuchen.','',['response'=>429]);
-    $result=rl_access_create_invite(rl_mail_input($_POST,'email'),get_current_user_id());
+    if (trim(rl_mail_input($_POST,'relationship'))==='') rl_access_response('Bitte beschreibe kurz, woher du die empfohlene Person kennst.');
+    $result=rl_access_create_invite(rl_mail_input($_POST,'email'),get_current_user_id(),rl_mail_input($_POST,'relationship'));
     if (!is_wp_error($result)) set_transient('rl_access_invite_url_'.get_current_user_id(),$result['url'],10*MINUTE_IN_SECONDS);
     wp_safe_redirect(rl_access_url());exit;
 });
