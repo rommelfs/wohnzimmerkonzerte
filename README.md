@@ -4,7 +4,7 @@ Eigenständiges WordPress-Plugin für Wohnzimmerkonzerte, nach dem Installations
 
 ## Erkennbarer Mailabsender ab 2.4.3
 
-Der Standard-Absendername lautet **Rommelfangen Living Room Concerts**, auch für WordPress-Passwortmails der Konzertwebsite. Eigene Absendernamen bleiben in den Nachrichteneinstellungen bearbeitbar. Gäste melden sich unter **Mein Gästezugang → Abmelden** aus ihrer Sitzung ab; ihre Freigabe und Konzertnachrichten bleiben dabei bestehen.
+Der Standard-Absendername lautet **Rommelfangen Living Room Concerts**, auch für WordPress-Passwortmails der Konzertwebsite. Eigene Absendernamen bleiben in den Nachrichteneinstellungen bearbeitbar. Gäste melden sich unter **Ausloggen** in der Navigation oder im Gästezugang aus ihrer Sitzung ab; ihre Freigabe und Konzertnachrichten bleiben dabei bestehen.
 
 ## Gäste ohne 2FA und verständliche Passwortmeldungen ab 2.4.2
 
