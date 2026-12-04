@@ -100,6 +100,7 @@ try:
     wp('plugin', 'activate', 'wohnzimmerkonzerte', '--network')
     network_enabled = True
     check("!rl_access_enabled() && !empty(get_posts(['post_type'=>'post']))", 'Network activation does not lock unrelated public blogs', b)
+    check("apply_filters('wp_mail_from_name','WordPress') === 'WordPress'", 'Unrelated network websites retain their own mail sender name', b)
     check("(static function () { global $wp_query; $posts=get_posts(['post_type'=>'post','numberposts'=>1]); $wp_query=new WP_Query(['post_type'=>'post','p'=>$posts[0]->ID]); return !rl_is_story_view() && apply_filters('template_include','unrelated-theme.php')==='unrelated-theme.php'; })()", 'Unrelated network blogs keep their own article design', b)
     check("function_exists('rl_events') && rl_events() === [] && rl_setting('instagram') === ''", 'Network activation preserves per-site isolation', b)
     check("count(rl_events()) === 1 && rl_setting('instagram') === 'https://example.test/only-a'", 'Network activation preserves concert website data', a)

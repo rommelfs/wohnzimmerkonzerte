@@ -2,6 +2,10 @@
 
 Eigenständiges WordPress-Plugin für Wohnzimmerkonzerte, nach dem Installationsprinzip von [taka-platform](https://github.com/rommelfs/taka-platform). Das Repository wird direkt nach **`wp-content/plugins/wohnzimmerkonzerte`** geklont und dort mit **`git pull --ff-only`** aktualisiert. Es funktioniert auf einer Einzelwebsite und in WordPress Multisite.
 
+## Erkennbarer Mailabsender ab 2.4.3
+
+Der Standard-Absendername lautet **Rommelfangen Living Room Concerts**, auch für WordPress-Passwortmails der Konzertwebsite. Eigene Absendernamen bleiben in den Nachrichteneinstellungen bearbeitbar. Gäste melden sich unter **Mein Gästezugang → Abmelden** aus ihrer Sitzung ab; ihre Freigabe und Konzertnachrichten bleiben dabei bestehen.
+
 ## Gäste ohne 2FA und verständliche Passwortmeldungen ab 2.4.2
 
 Persönlich freigeschaltete Gäste mit den Rollen Abonnent oder Kunde melden sich auf der Konzertwebsite mit E-Mail und Passwort an, ohne WP-2FA-Abfrage oder verpflichtende Einrichtung. Konten mit erweiterten Rechten auf irgendeiner Multisite-Website behalten 2FA; andere Websites sind von der Ausnahme nicht betroffen. Gespeicherte 2FA-Verfahren werden nicht entfernt. Passwortmeldungen an die Website-Verwaltung nennen Name und E-Mail des Gastes und unterscheiden Passwortaktionen von neuen Anmeldungen.

@@ -91,9 +91,21 @@ function rl_mail_render(object $campaign, array $values): array {
 }
 function rl_mail_sender(): array {
     $saved=get_option('rl_mail_sender',[]);$saved=is_array($saved)?$saved:[];
-    return ['name'=>!empty($saved['name']) && is_string($saved['name'])?sanitize_text_field($saved['name']):'Rommelfangen Konzerte',
+    $name=!empty($saved['name']) && is_string($saved['name'])?sanitize_text_field($saved['name']):'';
+    if (in_array(strtolower(trim($name)),['','wordpress','rommelfangen konzerte'],true)) $name='Rommelfangen Living Room Concerts';
+    return ['name'=>$name,
         'email'=>!empty($saved['email']) && is_email($saved['email'])?$saved['email']:'konzerte@rommelfangen.de'];
 }
+/** Include native WordPress recovery/password notices on concert sites, without changing their sender address. */
+function rl_mail_brand_sender_name(string $name): string {
+    $plugin=plugin_basename(RL_PLUGIN_FILE);$network=(array)get_site_option('active_sitewide_plugins',[]);
+    if (is_multisite() && !isset($network[$plugin]) && !in_array($plugin,(array)get_option('active_plugins',[]),true)) return $name;
+    return (rl_access_enabled() || rl_access_default_enabled())?rl_mail_sender()['name']:$name;
+}
+add_filter('wp_mail_from_name','rl_mail_brand_sender_name',PHP_INT_MAX);
+add_action('phpmailer_init',static function ($mailer) {
+    $mailer->FromName=rl_mail_brand_sender_name((string)$mailer->FromName);
+},PHP_INT_MAX);
 function rl_mail_sender_upgrade(): void {
     if (get_option('rl_mail_sender_defaults_version')==='1') return;
     $saved=get_option('rl_mail_sender',[]);$saved=is_array($saved)?$saved:[];
