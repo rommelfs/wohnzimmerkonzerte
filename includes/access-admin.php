@@ -30,7 +30,7 @@ function rl_access_admin(): void {
     foreach ($query->posts as $request) {
         $id=$request->ID;$ref=get_user_by('id',(int)get_post_meta($id,'_rl_member_referrer',true));
         echo '<tr id="rl-member-'.$id.'"><td>'.esc_html(trim(get_post_meta($id,'_rl_member_name',true).' '.get_post_meta($id,'_rl_member_last',true))).'<br>'.esc_html(get_post_meta($id,'_rl_member_email',true)).'</td><td>'.nl2br(esc_html(get_post_meta($id,'_rl_member_relationship',true)?:'Keine Angabe (z. B. bestehender Newsletterkontakt)')).'<br>'.esc_html($ref?$ref->user_email:'Direkte Anfrage').(get_post_meta($id,'_rl_member_referral_relationship',true)?'<br>Bekanntheitsverhältnis laut Empfehlung: '.nl2br(esc_html(get_post_meta($id,'_rl_member_referral_relationship',true))):'').'</td><td>'.(get_post_meta($id,'_rl_member_verified',true)?'Anmeldung bestätigt':'E-Mail-Bestätigung offen').'<br>Zugangsmail: '.esc_html(get_post_meta($id,'_rl_member_access_mail',true)?:'—').'<br>Bestätigungsmail: '.esc_html(get_post_meta($id,'_rl_member_verification_mail',true)?:'—').'<br>Admin-Mail: '.esc_html(get_post_meta($id,'_rl_member_admin_notice',true)?:'—').'</td><td>';
-        $actions=match($state) {'pending'=>['approve'=>'Freigeben','reject'=>'Ablehnen'],'approved'=>['revoke'=>'Zugang sperren','resend'=>'Zugangslink erneut senden'],'revoked','rejected'=>['reopen'=>'Erneut zur Freigabe vorlegen'],'unverified'=>['verify_mail'=>'Bestätigung erneut senden','reject'=>'Ablehnen'],default=>[]};
+        $actions=match($state) {'pending'=>['approve'=>'Freigeben','reject'=>'Ablehnen'],'approved'=>['revoke'=>'Zugang sperren','resend'=>'Passwortlink erneut senden'],'revoked','rejected'=>['reopen'=>'Erneut zur Freigabe vorlegen'],'unverified'=>['verify_mail'=>'Bestätigung erneut senden','reject'=>'Ablehnen'],default=>[]};
         foreach ($actions as $action=>$label) {
             echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" style="display:inline-block;margin:2px"><input type="hidden" name="action" value="rl_access_manage"><input type="hidden" name="request" value="'.$id.'"><input type="hidden" name="operation" value="'.$action.'">';wp_nonce_field('rl_access_manage_'.$id);echo '<button class="button">'.esc_html($label).'</button></form>';
         }
@@ -56,9 +56,9 @@ add_action('admin_post_rl_access_manage',static function () {
         rl_access_apply((string)get_post_meta($id,'_rl_member_email',true),['first_name'=>get_post_meta($id,'_rl_member_name',true),'last_name'=>get_post_meta($id,'_rl_member_last',true),'relationship'=>get_post_meta($id,'_rl_member_relationship',true)],0,'',get_post_meta($id,'_rl_member_newsletter',true)==='1');
         $result='Neue Bestätigung angefordert; Mailstatus bitte prüfen.';
     } elseif ($operation==='resend' && $state==='approved') {
-        $email=(string)get_post_meta($id,'_rl_member_email',true);$url=wp_lostpassword_url(rl_access_url());
-        $user=get_user_by('email',$email);$ok=$user && rl_access_send_mail($user,$url,'resend');
-        update_post_meta($id,'_rl_member_access_mail',$ok?'sent':'failed');$result=$ok?'Zugangshinweis versendet.':'Mailversand fehlgeschlagen.';
+        $email=(string)get_post_meta($id,'_rl_member_email',true);$user=get_user_by('email',$email);
+        $ok=$user && rl_access_send_mail($user,rl_access_password_setup_url($user),'resend');
+        update_post_meta($id,'_rl_member_access_mail',$ok?'sent':'failed');$result=$ok?'Passwortlink versendet.':'Mailversand fehlgeschlagen.';
     }
     wp_safe_redirect(add_query_arg(['post_type'=>'rl_concert','page'=>'rl-access','rl_result'=>$result],admin_url('edit.php')));exit;
 });

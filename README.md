@@ -2,6 +2,10 @@
 
 Eigenständiges WordPress-Plugin für Wohnzimmerkonzerte, nach dem Installationsprinzip von [taka-platform](https://github.com/rommelfs/taka-platform). Das Repository wird direkt nach **`wp-content/plugins/wohnzimmerkonzerte`** geklont und dort mit **`git pull --ff-only`** aktualisiert. Es funktioniert auf einer Einzelwebsite und in WordPress Multisite.
 
+## Passwortvergabe und Multisite-Anmeldung ab 2.4.1
+
+Alle freigeschalteten Gäste erhalten einen direkten Link zum Festlegen ihres Passworts, auch bei bereits vorhandenen Konten ohne bekanntes Passwort. Anmeldung und Passwortwiederherstellung bleiben auf der Konzertdomain; WooCommerce und die Multisite-Hauptdomain unterbrechen den Ablauf nicht mehr. Bestätigungsseiten behalten die gewählten Konzertfarben auch bei überschreibenden Theme-Stilen. Für bereits freigeschaltete Gäste unter **Konzerte → Gästekreis → Freigegeben → Passwortlink erneut senden** einen frischen Link versenden. Vorhandene Passwörter bleiben gültig, bis Gäste selbst ein neues speichern.
+
 ## Blogdesign und Anmeldehinweise ab 2.4
 
 Blogbeiträge erhalten das Konzertdesign. Im Beitragseditor steuern Konzertzuordnung bzw. die ausdrückliche Freigabe als öffentlicher Rückblick die Sichtbarkeit. Zukünftige Informationen bleiben geschützt. Benachrichtigungen nach bestätigten Gästeanmeldungen verwenden die konfigurierte Empfängeradresse und erfolgen auch bei automatischer Freigabe einer Empfehlung. [Einrichtung und Bedienung](docs/PRIVATE-ACCESS.md).

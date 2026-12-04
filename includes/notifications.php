@@ -151,8 +151,11 @@ function rl_mail_page(string $message, string $form = '', string $title = 'Konze
     header('X-Robots-Tag: noindex, nofollow');
     $home=function_exists('rl_concert_home_url')?rl_concert_home_url():home_url('/');
     if (!(defined('WP_CLI') && WP_CLI)) {
-        add_filter('body_class',static fn($classes)=>array_merge($classes,['rl-concert-view']));
+        add_filter('body_class',static fn($classes)=>array_values(array_unique(array_merge(array_diff($classes,['admin-bar']),['rl-concert-view','rl-feedback-view'],(rl_site()['background_style']??'atmosphere')==='atmosphere'?['rl-background-atmosphere']:[]))));
         wp_enqueue_style('rl-concerts',plugins_url('assets/frontend.css',RL_PLUGIN_FILE),[],RL_VERSION);wp_add_inline_style('rl-concerts',rl_design_css());
+        remove_action('wp_body_open','wp_admin_bar_render',0);remove_action('wp_footer','wp_admin_bar_render',1000);
+        remove_action('wp_head','_admin_bar_bump_cb');remove_action('wp_enqueue_scripts','wp_enqueue_admin_bar_bump_styles');
+        wp_dequeue_style('admin-bar');wp_dequeue_script('admin-bar');
         status_header(200);rl_header();
         echo '<main id="main" class="wrap section prose rl-mail-feedback '.esc_attr($state).'" tabindex="-1"><h1>'.esc_html($title).'</h1><p class="rl-mail-feedback-intro" role="status">'.esc_html($message).'</p>'.$form.'<p class="rl-mail-back"><a href="'.esc_url($home).'">Zur Konzertwebsite</a></p></main>';
         rl_footer();exit;

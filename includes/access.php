@@ -137,10 +137,7 @@ function rl_access_approve(int $request,int $actor,bool $automatic=false) {
     update_user_meta($user->ID,rl_access_key(),'approved');
     update_post_meta($request,'_rl_member_status','approved');update_post_meta($request,'_rl_member_user',$user->ID);update_post_meta($request,'_rl_member_approved',time());update_post_meta($request,'_rl_member_approved_by',$actor);
     // Existing network accounts retain their password, roles and sessions on all other sites.
-    if ($new) {
-        $reset=get_password_reset_key($user);
-        $url=is_wp_error($reset)?wp_lostpassword_url(rl_access_url()):add_query_arg(['action'=>'rp','key'=>$reset,'login'=>$user->user_login,'redirect_to'=>rl_access_url()],site_url('wp-login.php','login'));
-    } else { $url=wp_login_url(rl_access_url()); }
+    $url=rl_access_password_setup_url($user);
     $ok=rl_access_send_mail($user,$url,$new?'new':'existing');
     update_post_meta($request,'_rl_member_access_mail',$ok?'sent':'failed');
     return (int)$user->ID;
