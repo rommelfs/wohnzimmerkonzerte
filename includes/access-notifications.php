@@ -22,3 +22,13 @@ function rl_access_admin_signup_notice(int $request): void {
     catch (Throwable $error) { $sent=false; }
     update_post_meta($request,'_rl_member_admin_notice',$sent?'sent':'failed');update_post_meta($request,'_rl_member_admin_notice_at',time());
 }
+
+/** Keep the administrator's password notice, but identify guests by name and email instead of an opaque login. */
+add_filter('wp_password_change_notification_email',static function ($mail,$user,$blogname) {
+    if (!rl_access_enabled() || !$user instanceof WP_User || get_user_meta($user->ID,rl_access_key(),true)!=='approved') return $mail;
+    $name=sanitize_text_field(trim($user->first_name.' '.$user->last_name));
+    if ($name==='') $name=$user->display_name!==$user->user_login?sanitize_text_field($user->display_name):'Gast ohne Namensangabe';
+    $mail['subject']='[%s] Gästezugang: Passwort festgelegt oder geändert';
+    $mail['message']="Für diesen Gästezugang wurde ein Passwort festgelegt oder geändert.\n\nName: ".$name."\nE-Mail: ".$user->user_email."\nWebsite: ".home_url('/')."\n\nDies bestätigt eine Passwortaktion, keine neue Gästeanmeldung und keine erneute Freigabe.\n\nGästekreis verwalten:\n".add_query_arg(['post_type'=>'rl_concert','page'=>'rl-access','state'=>'approved'],admin_url('edit.php'));
+    return $mail;
+},10,3);
